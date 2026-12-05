@@ -15,6 +15,12 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AlertDialog
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.documentfile.provider.DocumentFile
+import android.net.Uri
+import android.text.Html
+import java.util.zip.ZipInputStream
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
@@ -62,6 +68,20 @@ class MainActivity : AppCompatActivity() {
     )
 
     private var selectedThemeIdx = 0
+    private val libraryPrefs by lazy { getSharedPreferences("fidibo_koodo_prefs", Context.MODE_PRIVATE) }
+    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            } catch (_: SecurityException) { }
+            libraryPrefs.edit().putString("library_tree_uri", uri.toString()).apply()
+            Toast.makeText(this, "پوشهٔ کتابخانه ثبت شد", Toast.LENGTH_SHORT).show()
+            showLibraryBooks()
+        }
+    }
     private var lastBitmap: Bitmap? = null
 
     private lateinit var previewImg: ImageView
@@ -105,6 +125,26 @@ class MainActivity : AppCompatActivity() {
             hint = "نویسنده / مترجم"
             setText(prefs.getString("book_author", ""))
         }
+        val libraryRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val btnChooseBook = Button(this).apply {
+            text = "انتخاب کتاب از کتابخانه"
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 10 }
+            setOnClickListener {
+                if (libraryPrefs.getString("library_tree_uri", null) == null) {
+                    folderPicker.launch(null)
+                } else {
+                    showLibraryBooks()
+                }
+            }
+        }
+        val btnChooseFolder = Button(this).apply {
+            text = "انتخاب پوشه"
+            setOnClickListener { folderPicker.launch(null) }
+        }
+        libraryRow.addView(btnChooseBook)
+        libraryRow.addView(btnChooseFolder)
+        root.addView(libraryRow)
+
         root.addView(etQuote)
         root.addView(etTitle)
         root.addView(etAuthor)
@@ -188,6 +228,80 @@ class MainActivity : AppCompatActivity() {
             etQuote.setText(incoming.trim())
         } else if (etQuote.text.isBlank()) {
             etQuote.setText("ارزش هر کتاب به اندازه‌ی پرسش‌هایی است که در ذهن ما بیدار می‌کند.")
+        }
+    }
+
+    private fun showLibraryBooks() {
+        val rawUri = libraryPrefs.getString("library_tree_uri", null)
+        val tree = rawUri?.let { DocumentFile.fromTreeUri(this, Uri.parse(it)) }
+        if (tree == null || !tree.canRead()) {
+            Toast.makeText(this, "به پوشهٔ انتخاب‌شده دسترسی ندارم؛ دوباره انتخابش کن.", Toast.LENGTH_LONG).show()
+            folderPicker.launch(null)
+            return
+        }
+
+        val books = mutableListOf<DocumentFile>()
+        fun collect(folder: DocumentFile, depth: Int) {
+            if (depth > 5) return
+            folder.listFiles().forEach { file ->
+                if (file.isDirectory) collect(file, depth + 1)
+                else {
+                    val ext = file.name?.substringAfterLast('.', "")?.lowercase().orEmpty()
+                    if (ext in setOf("epub", "pdf", "mobi", "azw3", "fb2", "txt", "cbz")) books.add(file)
+                }
+            }
+        }
+        collect(tree, 0)
+
+        if (books.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("کتابی پیدا نشد")
+                .setMessage("در این پوشه فایلی با قالب EPUB، PDF، MOBI، AZW3، FB2 یا TXT پیدا نکردم. اگر کتاب‌ها داخل زیرپوشه‌اند، مطمئن شو پوشهٔ اصلی کتابخانه را انتخاب کرده‌ای.")
+                .setPositiveButton("انتخاب پوشهٔ دیگر") { _, _ -> folderPicker.launch(null) }
+                .setNegativeButton("باشه", null)
+                .show()
+            return
+        }
+
+        val labels = books.map { it.name ?: "کتاب بدون نام" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("کتاب موردنظر را انتخاب کن")
+            .setItems(labels) { _, which ->
+                val file = books[which]
+                val fallbackTitle = file.name.orEmpty().substringBeforeLast('.')
+                val metadata = if (file.name?.endsWith(".epub", true) == true) readEpubMetadata(file) else null
+                etTitle.setText(metadata?.first?.takeIf { it.isNotBlank() } ?: fallbackTitle)
+                etAuthor.setText(metadata?.second.orEmpty())
+                renderCard()
+                Toast.makeText(this, "کتاب انتخاب شد", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("انصراف", null)
+            .show()
+    }
+
+    private fun readEpubMetadata(file: DocumentFile): Pair<String, String>? {
+        return try {
+            val input = contentResolver.openInputStream(file.uri) ?: return null
+            var opf = ""
+            ZipInputStream(input).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory && entry.name.endsWith(".opf", true)) {
+                        opf = zip.readBytes().toString(Charsets.UTF_8)
+                        break
+                    }
+                    entry = zip.nextEntry
+                }
+            }
+            if (opf.isBlank()) return null
+            fun extract(tag: String): String {
+                val regex = Regex("<(?:\\w+:)?$tag\\b[^>]*>(.*?)</(?:\\w+:)?$tag\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+                val value = regex.find(opf)?.groupValues?.getOrNull(1)?.replace(Regex("<[^>]+>"), "")?.trim().orEmpty()
+                return Html.fromHtml(value, Html.FROM_HTML_MODE_LEGACY).toString().trim()
+            }
+            extract("title") to extract("creator")
+        } catch (_: Exception) {
+            null
         }
     }
 
