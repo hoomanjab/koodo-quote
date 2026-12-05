@@ -19,7 +19,7 @@
             </intent-filter>
 
             <!-- Appears directly in Android 7+ text selection menu inside Koodo Reader -->
-            <intent-filter>
+            <intent-filter android:label="افزودن به Koodo Quote">
                 <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
