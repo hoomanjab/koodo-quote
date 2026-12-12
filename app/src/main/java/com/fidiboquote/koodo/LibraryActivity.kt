@@ -26,25 +26,25 @@ class LibraryActivity:AppCompatActivity(){
  private val importer by lazy{BookImportManager(this,db)}
  private val fontPicker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
   uris.orEmpty().forEach{uri->runCatching{com.fidiboquote.koodo.reader.data.FontManager.importFont(this,uri)}.onFailure{Toast.makeText(this,it.message?:"Font import failed",Toast.LENGTH_LONG).show()}}
-  Toast.makeText(this,"فونت‌ها به کتاب‌خوان اضافه شدند",Toast.LENGTH_SHORT).show()
+  Toast.makeText(this,"Fonts added to reader",Toast.LENGTH_SHORT).show()
  }
  private val backupExport=registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
-  if(uri!=null){db.close();val result=runCatching{com.fidiboquote.koodo.reader.data.BackupManager.export(this,uri)};db=LibraryDatabase(this);result.onSuccess{Toast.makeText(this,"نسخهٔ پشتیبان ذخیره شد",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Backup failed",Toast.LENGTH_LONG).show()}}
+  if(uri!=null){db.close();val result=runCatching{com.fidiboquote.koodo.reader.data.BackupManager.export(this,uri)};db=LibraryDatabase(this);result.onSuccess{Toast.makeText(this,"Backup saved",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Backup failed",Toast.LENGTH_LONG).show()}}
  }
  private val backupImport=registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->
-  if(uri!=null){db.close();val result=runCatching{com.fidiboquote.koodo.reader.data.BackupManager.restore(this,uri)};db=LibraryDatabase(this);result.onSuccess{renderBooks();Toast.makeText(this,"بازیابی انجام شد",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Restore failed",Toast.LENGTH_LONG).show()}}
+  if(uri!=null){db.close();val result=runCatching{com.fidiboquote.koodo.reader.data.BackupManager.restore(this,uri)};db=LibraryDatabase(this);result.onSuccess{renderBooks();Toast.makeText(this,"Backup restored",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Restore failed",Toast.LENGTH_LONG).show()}}
  }
  private val markdownExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")){uri->
-  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"md")}.onSuccess{Toast.makeText(this,"یادداشت‌ها صادر شدند.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
+  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"md")}.onSuccess{Toast.makeText(this,"Annotations exported.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
  }
  private val htmlExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/html")){uri->
-  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"html")}.onSuccess{Toast.makeText(this,"فایل HTML ذخیره شد.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
+  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"html")}.onSuccess{Toast.makeText(this,"HTML file saved.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
  }
  private val txtExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")){uri->
-  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"txt")}.onSuccess{Toast.makeText(this,"فایل متنی ذخیره شد.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
+  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"txt")}.onSuccess{Toast.makeText(this,"Text file saved.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
  }
  private val csvExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")){uri->
-  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"csv")}.onSuccess{Toast.makeText(this,"فایل CSV ذخیره شد.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
+  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"csv")}.onSuccess{Toast.makeText(this,"CSV file saved.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
  }
  private val picker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
   uris.orEmpty().forEach{uri->runCatching{importer.import(uri)}.onFailure{Toast.makeText(this,it.message?:"Import failed",Toast.LENGTH_LONG).show()}}
@@ -73,13 +73,13 @@ class LibraryActivity:AppCompatActivity(){
   layoutParams=LinearLayout.LayoutParams(-2,-2).apply{marginEnd=dp(8)}
  }
  private fun showToolsMenu(){
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("اتاق کنترل")
-   .setItems(arrayOf("مجموعه‌ها","آمار مطالعه","تنظیم هوش مصنوعی","افزودن فونت TTF / OTF","خروجی یادداشت‌ها و هایلایت‌ها","تنظیم قفل PIN","کتابخانهٔ آنلاین (OPDS)","همگام‌سازی ابری (WebDAV)","پشتیبان‌گیری و بازیابی","نقل‌قول‌ساز")){_,which->when(which){
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Control Center")
+   .setItems(arrayOf("Collections","Reading statistics","AI settings","Import TTF / OTF fonts","Export notes & highlights","PIN lock settings","Online catalog (OPDS)","Cloud sync (WebDAV)","Backup & restore","Quote Studio")){_,which->when(which){
     0->showCollections();1->showStats();2->AiSettingsDialog.show(this);3->fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))
     4->showAnnotationExport();5->showPinSettings();6->showOpdsDialog();7->showWebDavDialog()
-    8->androidx.appcompat.app.AlertDialog.Builder(this).setTitle("پشتیبان کتابخانه").setItems(arrayOf("ساخت نسخهٔ پشتیبان","بازیابی از نسخهٔ پشتیبان")){_,i->if(i==0)backupExport.launch("Reader-Backup-${System.currentTimeMillis()}.zip")else backupImport.launch(arrayOf("application/zip","application/octet-stream"))}.show()
+    8->androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Library backup").setItems(arrayOf("Create backup","Restore backup")){_,i->if(i==0)backupExport.launch("Reader-Backup-${System.currentTimeMillis()}.zip")else backupImport.launch(arrayOf("application/zip","application/octet-stream"))}.show()
     9->startActivity(Intent(this,MainActivity::class.java))
-   }}.setNegativeButton("بستن",null).show()
+   }}.setNegativeButton("Close",null).show()
  }
 
  override fun onCreate(savedInstanceState:Bundle?){
@@ -95,8 +95,8 @@ class LibraryActivity:AppCompatActivity(){
   val top=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
   val brand=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
   brand.addView(label("AFTER HOURS  /  READER",10f,amber,true))
-  brand.addView(label("کتابخانه",30f,paper,true))
-  brand.addView(label("اتاق مطالعهٔ شخصی شما",12f,muted))
+  brand.addView(label("LIBRARY",30f,paper,true))
+  brand.addView(label("YOUR PERSONAL READING ROOM",12f,muted))
   top.addView(brand)
   val tools=TextView(this).apply{text="•••";textSize=23f;gravity=Gravity.CENTER;setTextColor(paper);background=rounded(panel,18);layoutParams=LinearLayout.LayoutParams(dp(48),dp(48));setOnClickListener{showToolsMenu()}}
   top.addView(tools);content.addView(top)
@@ -107,18 +107,18 @@ class LibraryActivity:AppCompatActivity(){
    layoutParams=LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(22);bottomMargin=dp(20)}
   }
   hero.addView(label("THE PRIVATE READING ROOM",10f,amber,true))
-  hero.addView(label("هر کتاب، یک جهانِ دیگر.",23f,paper,true).apply{setPadding(0,dp(8),0,dp(5))})
-  hero.addView(label("کتاب‌هایت را نگه دار؛ مسیرت را از همان‌جا ادامه بده.",12f,0xFFE2D3C9.toInt()))
+  hero.addView(label("Every book opens another world.",23f,paper,true).apply{setPadding(0,dp(8),0,dp(5))})
+  hero.addView(label("Keep your books. Pick up where you left off.",12f,0xFFE2D3C9.toInt()))
   val heroActions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-  val add=TextView(this).apply{text="＋  افزودن کتاب";textSize=14f;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;setPadding(dp(16),dp(11),dp(16),dp(11));background=rounded(amber,14);setOnClickListener{picker.launch(arrayOf("*/*"))}}
+  val add=TextView(this).apply{text="＋  Add book";textSize=14f;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;setPadding(dp(16),dp(11),dp(16),dp(11));background=rounded(amber,14);setOnClickListener{picker.launch(arrayOf("*/*"))}}
   heroActions.addView(add)
-  heroActions.addView(TextView(this).apply{text="نقل‌قول‌ساز ↗";textSize=13f;setTextColor(paper);gravity=Gravity.CENTER;setPadding(dp(14),dp(11),dp(14),dp(11));setOnClickListener{startActivity(Intent(this@LibraryActivity,MainActivity::class.java))}})
+  heroActions.addView(TextView(this).apply{text="Quote Studio ↗";textSize=13f;setTextColor(paper);gravity=Gravity.CENTER;setPadding(dp(14),dp(11),dp(14),dp(11));setOnClickListener{startActivity(Intent(this@LibraryActivity,MainActivity::class.java))}})
   hero.addView(heroActions.apply{setPadding(0,dp(14),0,0)})
   content.addView(hero)
 
   val searchRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;background=rounded(panel,15);setPadding(dp(12),0,dp(12),0)}
   search=EditText(this).apply{
-   hint="جست‌وجوی عنوان یا نویسنده";textSize=14f;setTextColor(paper);setHintTextColor(muted)
+   hint="Search titles or authors";textSize=14f;setTextColor(paper);setHintTextColor(muted)
    setSingleLine(true);background=null;setPadding(dp(6),dp(13),dp(6),dp(13))
   }
   searchRow.addView(label("⌕",23f,amber,true))
@@ -126,30 +126,30 @@ class LibraryActivity:AppCompatActivity(){
   content.addView(searchRow)
 
   val section=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(22),0,dp(10))}
-  section.addView(label("قفسهٔ کتاب‌ها",18f,paper,true),LinearLayout.LayoutParams(0,-2,1f))
+  section.addView(label("Your Library",18f,paper,true),LinearLayout.LayoutParams(0,-2,1f))
   section.addView(label("YOUR LIBRARY",9f,muted,true))
   content.addView(section)
 
   val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
   val sort=Spinner(this).apply{
-   adapter=ArrayAdapter(this@LibraryActivity,android.R.layout.simple_spinner_dropdown_item,listOf("آخرین مطالعه","عنوان","نویسنده","تاریخ افزودن","میزان پیشرفت"))
+   adapter=ArrayAdapter(this@LibraryActivity,android.R.layout.simple_spinner_dropdown_item,listOf("Recently read","Title","Author","Date added","Progress"))
    onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
     override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}
     override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long){sortMode=listOf("recent","title","author","added","progress")[position];renderBooks()}
    }
   }
   controls.addView(sort,LinearLayout.LayoutParams(0,-2,1f))
-  controls.addView(actionChip("مجموعه‌ها"){showCollections()})
+  controls.addView(actionChip("Collections"){showCollections()})
   content.addView(controls)
   list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
   content.addView(list)
   val shortcuts=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false}
   val shortcutRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;setPadding(0,dp(20),0,dp(6))}
-  shortcutRow.addView(actionChip("هوش مصنوعی"){AiSettingsDialog.show(this@LibraryActivity)})
+  shortcutRow.addView(actionChip("AI tools"){AiSettingsDialog.show(this@LibraryActivity)})
   shortcutRow.addView(actionChip("OPDS"){showOpdsDialog()})
   shortcutRow.addView(actionChip("WebDAV"){showWebDavDialog()})
-  shortcutRow.addView(actionChip("پشتیبان‌گیری"){backupExport.launch("Reader-Backup-${System.currentTimeMillis()}.zip")})
-  shortcutRow.addView(actionChip("فونت‌ها"){fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))})
+  shortcutRow.addView(actionChip("Backup"){backupExport.launch("Reader-Backup-${System.currentTimeMillis()}.zip")})
+  shortcutRow.addView(actionChip("Fonts"){fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))})
   shortcuts.addView(shortcutRow);content.addView(shortcuts)
   search.addTextChangedListener(SimpleTextWatcher{renderBooks()})
   setContentView(root);renderBooks()
@@ -160,8 +160,8 @@ class LibraryActivity:AppCompatActivity(){
   val books=db.books(if(::search.isInitialized)search.text.toString() else "",sortMode)
   if(books.isEmpty()){
    val empty=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER;setPadding(dp(18),dp(34),dp(18),dp(34));background=rounded(panel,18)}
-   empty.addView(label(if(search.text.isNotBlank())"کتابی با این مشخصات پیدا نشد" else "قفسه هنوز خالی است",16f,paper,true))
-   empty.addView(label(if(search.text.isNotBlank())"عبارت دیگری را امتحان کن." else "اولین کتابت را وارد کن تا اینجا جان بگیرد.",12f,muted).apply{setPadding(0,dp(8),0,0)})
+   empty.addView(label(if(search.text.isNotBlank())"No matching books found" else "Your shelf is empty",16f,paper,true))
+   empty.addView(label(if(search.text.isNotBlank())"Try another search." else "Add your first book to get started.",12f,muted).apply{setPadding(0,dp(8),0,0)})
    list.addView(empty);return
   }
   books.forEachIndexed{index,book->
@@ -179,7 +179,7 @@ class LibraryActivity:AppCompatActivity(){
    cover.addView(label(book.title.take(1).uppercase(),24f,amber,true))
    val details=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
    details.addView(label(book.title,15f,paper,true))
-   details.addView(label(book.author.ifBlank{"نویسنده نامشخص"},11f,muted).apply{setPadding(0,dp(4),0,dp(7))})
+   details.addView(label(book.author.ifBlank{"Author نامشخص"},11f,muted).apply{setPadding(0,dp(4),0,dp(7))})
    details.addView(label("${book.format.name.uppercase()}   ·   ${(book.progress*100).toInt()}٪",9f,amber,true))
    val track=View(this).apply{background=rounded(0xFF454049.toInt(),4);layoutParams=LinearLayout.LayoutParams(-1,dp(3)).apply{topMargin=dp(9)}}
    details.addView(track)
@@ -189,7 +189,7 @@ class LibraryActivity:AppCompatActivity(){
    card.setOnClickListener{startActivity(Intent(this,ReaderActivity::class.java).putExtra("book_id",book.id))}
    card.setOnLongClickListener{
     androidx.appcompat.app.AlertDialog.Builder(this).setTitle(book.title)
-     .setItems(arrayOf("حذف از کتابخانه","علامت‌گذاری به‌عنوان خوانده‌شده","افزودن به مجموعه","ویرایش اطلاعات کتاب")){_,which->
+     .setItems(arrayOf("حذف of LIBRARY","علامت‌گذاری به‌Title خوانده‌شده","Add to collection","Edit book details")){_,which->
       when(which){0->{db.deleteBook(book.id);renderBooks()};1->{db.saveProgress(book.id,"",1f,System.currentTimeMillis());renderBooks()};2->assignBookToCollection(book.id);3->editBook(book.id,book.title,book.author)}
      }.show();true
    }
@@ -198,104 +198,104 @@ class LibraryActivity:AppCompatActivity(){
  }
  private fun editBook(id:Long,title:String,author:String){
   val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,0)}
-  val titleInput=EditText(this).apply{setText(title);hint="عنوان کتاب"}
-  val authorInput=EditText(this).apply{setText(author);hint="نویسنده"}
+  val titleInput=EditText(this).apply{setText(title);hint="Title کتاب"}
+  val authorInput=EditText(this).apply{setText(author);hint="Author"}
   panel.addView(titleInput);panel.addView(authorInput)
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("ویرایش اطلاعات کتاب").setView(panel).setPositiveButton("ذخیره"){_,_->
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Edit book details").setView(panel).setPositiveButton("Save"){_,_->
    db.updateBookMetadata(id,titleInput.text.toString().trim(),authorInput.text.toString().trim());renderBooks()
-  }.setNegativeButton("لغو",null).show()
+  }.setNegativeButton("Cancel",null).show()
  }
 
  private fun showWebDavDialog(){
   val prefs=getSharedPreferences("reader_sync",MODE_PRIVATE)
   val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,0)}
-  val url=EditText(this).apply{hint="نشانی کامل فایل پشتیبان در WebDAV";setText(prefs.getString("url",""));inputType=android.text.InputType.TYPE_TEXT_VARIATION_URI}
-  val user=EditText(this).apply{hint="نام کاربری (اختیاری)";setText(prefs.getString("user",""))}
-  val pass=EditText(this).apply{hint="رمز عبور (برای این نوبت)";inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD}
+  val url=EditText(this).apply{hint="Full WebDAV backup file URL";setText(prefs.getString("url",""));inputType=android.text.InputType.TYPE_TEXT_VARIATION_URI}
+  val user=EditText(this).apply{hint="Username (optional)";setText(prefs.getString("user",""))}
+  val pass=EditText(this).apply{hint="Password (this session only)";inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD}
   panel.addView(url);panel.addView(user);panel.addView(pass)
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("همگام‌سازی WebDAV").setMessage("نشانی باید مسیر یک فایل ZIP باشد؛ مثلاً پوشهٔ پشتیبان در Nextcloud یا سرور شخصی. رمز عبور ذخیره نمی‌شود.")
-   .setView(panel).setPositiveButton("ارسال پشتیبان"){_,_->runWebDav(true,url.text.toString().trim(),user.text.toString(),pass.text.toString())}
-   .setNeutralButton("دریافت و بازیابی"){_,_->runWebDav(false,url.text.toString().trim(),user.text.toString(),pass.text.toString())}
-   .setNegativeButton("لغو",null).show()
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("WebDAV sync").setMessage("نشانی باید مسیر یک فایل ZIP باشد؛ مثلاً پوشهٔ پشتیبان در Nextcloud یا سرور شخصی. رمز عبور Save نمی‌شود.")
+   .setView(panel).setPositiveButton("Upload backup"){_,_->runWebDav(true,url.text.toString().trim(),user.text.toString(),pass.text.toString())}
+   .setNeutralButton("Download & restore"){_,_->runWebDav(false,url.text.toString().trim(),user.text.toString(),pass.text.toString())}
+   .setNegativeButton("Cancel",null).show()
  }
  private fun runWebDav(upload:Boolean,url:String,user:String,password:String){
-  if(!url.startsWith("https://")&&!url.startsWith("http://")){Toast.makeText(this,"نشانی معتبر HTTP یا HTTPS وارد کن.",Toast.LENGTH_LONG).show();return}
+  if(!url.startsWith("https://")&&!url.startsWith("http://")){Toast.makeText(this,"Enter a valid HTTP or HTTPS URL.",Toast.LENGTH_LONG).show();return}
   getSharedPreferences("reader_sync",MODE_PRIVATE).edit().putString("url",url).putString("user",user).apply()
   db.close()
-  Toast.makeText(this,if(upload)"در حال ارسال نسخهٔ پشتیبان…" else "در حال دریافت نسخهٔ پشتیبان…",Toast.LENGTH_SHORT).show()
+  Toast.makeText(this,if(upload)"Uploading backup…" else "Downloading backup…",Toast.LENGTH_SHORT).show()
   Thread{
    val result=runCatching{if(upload)WebDavSync.upload(this,url,user,password)else WebDavSync.download(this,url,user,password)}
    runOnUiThread{
     db=LibraryDatabase(this)
-    if(result.isSuccess){if(!upload)renderBooks();Toast.makeText(this,if(upload)"پشتیبان روی WebDAV ذخیره شد." else "بازیابی کامل شد.",Toast.LENGTH_LONG).show()}
-    else Toast.makeText(this,result.exceptionOrNull()?.message?: "همگام‌سازی ناموفق بود.",Toast.LENGTH_LONG).show()
+    if(result.isSuccess){if(!upload)renderBooks();Toast.makeText(this,if(upload)"پشتیبان روی WebDAV Save شد." else "Restore completed.",Toast.LENGTH_LONG).show()}
+    else Toast.makeText(this,result.exceptionOrNull()?.message?: "Sync failed.",Toast.LENGTH_LONG).show()
    }
   }.start()
  }
  private fun showOpdsDialog(){
   val prefs=getSharedPreferences("reader_opds",MODE_PRIVATE)
   val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,0)}
-  val url=EditText(this).apply{hint="نشانی فید OPDS";setText(prefs.getString("url",""));inputType=android.text.InputType.TYPE_TEXT_VARIATION_URI}
-  val user=EditText(this).apply{hint="نام کاربری (اختیاری)"}
-  val pass=EditText(this).apply{hint="رمز عبور (اختیاری)";inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD}
+  val url=EditText(this).apply{hint="OPDS feed URL";setText(prefs.getString("url",""));inputType=android.text.InputType.TYPE_TEXT_VARIATION_URI}
+  val user=EditText(this).apply{hint="Username (optional)"}
+  val pass=EditText(this).apply{hint="Password (optional)";inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD}
   panel.addView(url);panel.addView(user);panel.addView(pass)
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("مرور کتابخانهٔ OPDS").setMessage("نشانی فید کاتالوگ را وارد کن. کتاب‌های قابل دریافت در فهرست نمایش داده می‌شوند.")
-   .setView(panel).setPositiveButton("دریافت فهرست"){_,_->
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("مرور LIBRARYٔ OPDS").setMessage("Enter a catalog feed URL. Available books will appear in the list.")
+   .setView(panel).setPositiveButton("Load catalog"){_,_->
     val address=url.text.toString().trim();val username=user.text.toString();val password=pass.text.toString()
-    if(address.isBlank()){Toast.makeText(this,"نشانی فید را وارد کن.",Toast.LENGTH_SHORT).show();return@setPositiveButton}
+    if(address.isBlank()){Toast.makeText(this,"Enter a feed URL.",Toast.LENGTH_SHORT).show();return@setPositiveButton}
     prefs.edit().putString("url",address).apply()
-    Toast.makeText(this,"در حال دریافت فهرست…",Toast.LENGTH_SHORT).show()
+    Toast.makeText(this,"در حال Load catalog…",Toast.LENGTH_SHORT).show()
     Thread{
      val result=runCatching{OpdsClient(this,db).browse(address,username,password)}
      runOnUiThread{
-      if(result.isFailure){Toast.makeText(this,result.exceptionOrNull()?.message?:"خطا در دریافت فهرست",Toast.LENGTH_LONG).show()}
+      if(result.isFailure){Toast.makeText(this,result.exceptionOrNull()?.message?:"خطا در Load catalog",Toast.LENGTH_LONG).show()}
       else{
        val items=result.getOrDefault(emptyList())
-       if(items.isEmpty()){Toast.makeText(this,"کتاب قابل‌دریافتی در این فید پیدا نشد.",Toast.LENGTH_LONG).show()}
-       else androidx.appcompat.app.AlertDialog.Builder(this).setTitle("کتاب‌های موجود (${items.size})")
+       if(items.isEmpty()){Toast.makeText(this,"No downloadable books found in this feed.",Toast.LENGTH_LONG).show()}
+       else androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Available books (${items.size})")
         .setItems(items.map{"${it.title} — ${it.author}".take(120)}.toTypedArray()){_,index->
-         Toast.makeText(this,"در حال دریافت کتاب…",Toast.LENGTH_SHORT).show()
+         Toast.makeText(this,"Downloading book…",Toast.LENGTH_SHORT).show()
          Thread{
           val imported=runCatching{OpdsClient(this,db).download(items[index],username,password)}
-          runOnUiThread{if(imported.isSuccess){renderBooks();Toast.makeText(this,"کتاب به کتابخانه اضافه شد.",Toast.LENGTH_LONG).show()}else Toast.makeText(this,imported.exceptionOrNull()?.message?:"دانلود ناموفق بود.",Toast.LENGTH_LONG).show()}
+          runOnUiThread{if(imported.isSuccess){renderBooks();Toast.makeText(this,"کتاب به LIBRARY اضافه شد.",Toast.LENGTH_LONG).show()}else Toast.makeText(this,imported.exceptionOrNull()?.message?:"Download failed.",Toast.LENGTH_LONG).show()}
          }.start()
-        }.setNegativeButton("بستن",null).show()
+        }.setNegativeButton("Close",null).show()
       }
      }
     }.start()
-   }.setNegativeButton("لغو",null).show()
+   }.setNegativeButton("Cancel",null).show()
  }
 
 
  private fun showAnnotationExport(){
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("خروجی یادداشت‌ها و هایلایت‌ها")
-   .setItems(arrayOf("Markdown","CSV","HTML","متن ساده")){_,which->when(which){0->markdownExport.launch("Reader-Notes.md");1->csvExport.launch("Reader-Notes.csv");2->htmlExport.launch("Reader-Notes.html");3->txtExport.launch("Reader-Notes.txt")}}.setNegativeButton("لغو",null).show()
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Export notes & highlights")
+   .setItems(arrayOf("Markdown","CSV","HTML","Plain text")){_,which->when(which){0->markdownExport.launch("Reader-Notes.md");1->csvExport.launch("Reader-Notes.csv");2->htmlExport.launch("Reader-Notes.html");3->txtExport.launch("Reader-Notes.txt")}}.setNegativeButton("Cancel",null).show()
  }
  private fun showPinSettings(){
   val enabled=PinLockManager.isEnabled(this)
   val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,0)}
-  val old=EditText(this).apply{hint="PIN فعلی (در صورت فعال بودن)";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
-  val fresh=EditText(this).apply{hint="PIN جدید (حداقل ۴ رقم)";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
-  val confirm=EditText(this).apply{hint="تکرار PIN جدید";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
+  val old=EditText(this).apply{hint="Current PIN (if enabled)";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
+  val fresh=EditText(this).apply{hint="New PIN (at least 4 digits)";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
+  val confirm=EditText(this).apply{hint="Confirm new PIN";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
   if(enabled)panel.addView(old)
   panel.addView(fresh);panel.addView(confirm)
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(enabled)"تغییر PIN کتابخانه" else "فعال‌سازی قفل کتابخانه").setView(panel)
-   .setPositiveButton("ذخیره"){_,_->
-    if(enabled&&!PinLockManager.verify(this,old.text.toString())){Toast.makeText(this,"PIN فعلی درست نیست.",Toast.LENGTH_LONG).show()}
-    else if(fresh.text.length<4||fresh.text.toString()!=confirm.text.toString()){Toast.makeText(this,"PIN باید حداقل ۴ رقم باشد و با تکرار آن مطابقت داشته باشد.",Toast.LENGTH_LONG).show()}
-    else{PinLockManager.setPin(this,fresh.text.toString());unlockedForSession=true;Toast.makeText(this,"قفل PIN فعال شد.",Toast.LENGTH_LONG).show()}
-   }.setNeutralButton(if(enabled)"حذف قفل" else "لغو"){_,_->
-    if(enabled&&PinLockManager.verify(this,old.text.toString())){PinLockManager.clear(this);Toast.makeText(this,"قفل غیرفعال شد.",Toast.LENGTH_LONG).show()}
-    else if(enabled)Toast.makeText(this,"PIN فعلی درست نیست.",Toast.LENGTH_LONG).show()
-   }.setNegativeButton("لغو",null).show()
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(enabled)"تغییر PIN LIBRARY" else "فعال‌سازی قفل LIBRARY").setView(panel)
+   .setPositiveButton("Save"){_,_->
+    if(enabled&&!PinLockManager.verify(this,old.text.toString())){Toast.makeText(this,"Current PIN is incorrect.",Toast.LENGTH_LONG).show()}
+    else if(fresh.text.length<4||fresh.text.toString()!=confirm.text.toString()){Toast.makeText(this,"PIN must contain at least 4 digits and match the confirmation.",Toast.LENGTH_LONG).show()}
+    else{PinLockManager.setPin(this,fresh.text.toString());unlockedForSession=true;Toast.makeText(this,"PIN lock enabled.",Toast.LENGTH_LONG).show()}
+   }.setNeutralButton(if(enabled)"Remove lock" else "Cancel"){_,_->
+    if(enabled&&PinLockManager.verify(this,old.text.toString())){PinLockManager.clear(this);Toast.makeText(this,"Lock disabled.",Toast.LENGTH_LONG).show()}
+    else if(enabled)Toast.makeText(this,"Current PIN is incorrect.",Toast.LENGTH_LONG).show()
+   }.setNegativeButton("Cancel",null).show()
  }
  private fun showUnlockDialog(){
-  val input=EditText(this).apply{hint="PIN کتابخانه";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
-  val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle("قفل کتابخانه").setMessage("برای دسترسی به کتابخانه PIN را وارد کن.").setView(input).setPositiveButton("باز کردن",null).create()
+  val input=EditText(this).apply{hint="PIN LIBRARY";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
+  val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle("قفل LIBRARY").setMessage("برای دسترسی به LIBRARY PIN را وارد کن.").setView(input).setPositiveButton("Unlock",null).create()
   dialog.setCancelable(false);dialog.setCanceledOnTouchOutside(false)
   dialog.setOnShowListener{dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener{
    if(PinLockManager.verify(this,input.text.toString())){unlockedForSession=true;dialog.dismiss()}
-   else input.error="PIN نادرست است"
+   else input.error="Incorrect PIN"
   }}
   dialog.show()
  }
@@ -310,26 +310,26 @@ class LibraryActivity:AppCompatActivity(){
   val stats=db.readingStats()
   val minutes=stats.totalSeconds/60
   val hours=minutes/60
-  val text="زمان مطالعه: ${hours} ساعت و ${minutes%60} دقیقه\\nجلسه‌های مطالعه: ${stats.sessions}\\nکتاب‌های خوانده‌شده: ${stats.completedBooks} از ${stats.totalBooks}"
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("آمار مطالعه").setMessage(text).setPositiveButton("باشه",null).show()
+  val text="Reading time: ${hours} hours and ${minutes%60} minutes\\nReading sessions: ${stats.sessions}\\nBooks completed: ${stats.completedBooks} of ${stats.totalBooks}"
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Reading statistics").setMessage(text).setPositiveButton("OK",null).show()
  }
  private fun showCollections(){
-  val items=db.collections();val labels=items.map{it.name}.toMutableList();labels.add(0,"+ ساخت مجموعهٔ جدید")
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("مجموعه‌های کتابخانه").setItems(labels.toTypedArray()){_,which->
+  val items=db.collections();val labels=items.map{it.name}.toMutableList();labels.add(0,"+ Create a collection")
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Collectionsی LIBRARY").setItems(labels.toTypedArray()){_,which->
    if(which==0){
-    val input=EditText(this).apply{hint="نام مجموعه"}
-    androidx.appcompat.app.AlertDialog.Builder(this).setTitle("مجموعهٔ تازه").setView(input).setPositiveButton("ساخت"){_,_->val name=input.text.toString().trim();if(name.isNotEmpty()){db.createCollection(name);showCollections()}}.setNegativeButton("لغو",null).show()
+    val input=EditText(this).apply{hint="Collection name"}
+    androidx.appcompat.app.AlertDialog.Builder(this).setTitle("New collection").setView(input).setPositiveButton("Create"){_,_->val name=input.text.toString().trim();if(name.isNotEmpty()){db.createCollection(name);showCollections()}}.setNegativeButton("Cancel",null).show()
    }else{
     val collection=items[which-1];val titles=db.booksInCollection(collection.id).joinToString("\n"){it.title}
-    androidx.appcompat.app.AlertDialog.Builder(this).setTitle(collection.name).setMessage(titles.ifBlank{"این مجموعه هنوز کتابی ندارد."}).setPositiveButton("باشه",null).show()
+    androidx.appcompat.app.AlertDialog.Builder(this).setTitle(collection.name).setMessage(titles.ifBlank{"This collection is empty."}).setPositiveButton("OK",null).show()
    }
-  }.setNegativeButton("بستن",null).show()
+  }.setNegativeButton("Close",null).show()
  }
  private fun assignBookToCollection(bookId:Long){
   val items=db.collections()
-  if(items.isEmpty()){Toast.makeText(this,"ابتدا یک مجموعه بساز.",Toast.LENGTH_SHORT).show();showCollections();return}
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("افزودن کتاب به مجموعه").setItems(items.map{it.name}.toTypedArray()){_,which->
-   db.addBookToCollection(items[which].id,bookId);Toast.makeText(this,"به مجموعه اضافه شد",Toast.LENGTH_SHORT).show()
+  if(items.isEmpty()){Toast.makeText(this,"Create a collection first.",Toast.LENGTH_SHORT).show();showCollections();return}
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Add book to collection").setItems(items.map{it.name}.toTypedArray()){_,which->
+   db.addBookToCollection(items[which].id,bookId);Toast.makeText(this,"Added to collection",Toast.LENGTH_SHORT).show()
   }.show()
  }
 }
