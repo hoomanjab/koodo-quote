@@ -39,9 +39,7 @@ body.dark{--bg:#202124;--fg:#e8e4dc;--muted:#b5afa4;--line:#45464a}
 <script>
 window.ReactNativeWebView={postMessage:function(message){try{AndroidReader.onLog(String(message))}catch(e){}}};
 </script>
-<script src="pdfjs/pdf.min.js"></script>
-<script>if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc="pdfjs/pdf.worker.min.js"}</script>
-<script src="kookit.min.js"></script>
+<script type="module" src="pdfjs-loader.js"></script>
 <script>
 const params=new URLSearchParams(location.search),bookId=params.get('bookId'),format=(params.get('format')||'epub').toUpperCase();
 document.getElementById('book-title').textContent=params.get('title')||'کتاب';
@@ -88,6 +86,6 @@ function sendQuote(){const text=(document.querySelector('#page-area iframe')?.co
 function askSelectedAi(kind){let text=(document.querySelector('#page-area iframe')?.contentWindow?.getSelection()?.toString()||'').trim();if(kind==='chat'&&!text)text=prompt('چه چیزی دربارهٔ کتاب می‌خواهی بپرسی؟')||'';if(!text){AndroidReader.onError('ابتدا متن را انتخاب کن.');return}dialog.innerHTML='<p>در حال دریافت پاسخ…</p>';dialog.style.display='block';AndroidReader.askAi(kind,text)}
 window.receiveAiResult=function(result){dialog.innerHTML='<button onclick="closeDialog()">بستن</button><h3>پاسخ دستیار</h3><div class="result" style="white-space:pre-wrap;line-height:1.8">'+escapeHtml(result)+'</div>'};
 function speak(){if(!('speechSynthesis'in window)){AndroidReader.onError('بلندخوانی سیستم در این دستگاه در دسترس نیست.');return}if(speechSynthesis.speaking){speechSynthesis.cancel();return}Promise.resolve(rendition.visibleText()).then(t=>{const u=new SpeechSynthesisUtterance(t);u.lang='fa-IR';u.rate=1;speechSynthesis.speak(u)})}
-boot();
+window.addEventListener("kookit-ready",boot,{once:true});
 </script>
 </body></html>
