@@ -62,12 +62,21 @@ class LibraryActivity:AppCompatActivity(){
    row.setOnClickListener{startActivity(Intent(this,ReaderActivity::class.java).putExtra("book_id",book.id))}
    row.setOnLongClickListener{
     androidx.appcompat.app.AlertDialog.Builder(this).setTitle(book.title)
-     .setItems(arrayOf("حذف از کتابخانه","علامت‌گذاری به‌عنوان خوانده‌شده","افزودن به مجموعه")){_,which->
-      when(which){0->{db.deleteBook(book.id);renderBooks()};1->{db.saveProgress(book.id,"",1f,System.currentTimeMillis());renderBooks()};2->assignBookToCollection(book.id)}
+     .setItems(arrayOf("حذف از کتابخانه","علامت‌گذاری به‌عنوان خوانده‌شده","افزودن به مجموعه","ویرایش اطلاعات کتاب")){_,which->
+      when(which){0->{db.deleteBook(book.id);renderBooks()};1->{db.saveProgress(book.id,"",1f,System.currentTimeMillis());renderBooks()};2->assignBookToCollection(book.id);3->editBook(book.id,book.title,book.author)}
      }.show();true
    }
    list.addView(row);list.addView(View(this).apply{setBackgroundColor(0x22000000);layoutParams=LinearLayout.LayoutParams(-1,1)})
   }
+ }
+ private fun editBook(id:Long,title:String,author:String){
+  val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,0)}
+  val titleInput=EditText(this).apply{setText(title);hint="عنوان کتاب"}
+  val authorInput=EditText(this).apply{setText(author);hint="نویسنده"}
+  panel.addView(titleInput);panel.addView(authorInput)
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("ویرایش اطلاعات کتاب").setView(panel).setPositiveButton("ذخیره"){_,_->
+   db.updateBookMetadata(id,titleInput.text.toString().trim(),authorInput.text.toString().trim());renderBooks()
+  }.setNegativeButton("لغو",null).show()
  }
  private fun showStats(){
   val stats=db.readingStats()
