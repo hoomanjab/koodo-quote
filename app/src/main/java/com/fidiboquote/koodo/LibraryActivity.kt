@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.fidiboquote.koodo.reader.data.LibraryDatabase
 import com.fidiboquote.koodo.reader.importer.BookImportManager
 import com.fidiboquote.koodo.reader.model.Book
+import com.fidiboquote.koodo.reader.ui.SimpleTextWatcher
 
 class LibraryActivity : AppCompatActivity() {
  private lateinit var db: LibraryDatabase
