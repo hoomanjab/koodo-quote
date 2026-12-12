@@ -16,6 +16,10 @@ class LibraryActivity:AppCompatActivity(){
  private lateinit var list:LinearLayout
  private lateinit var search:EditText
  private val importer by lazy{BookImportManager(this,db)}
+ private val fontPicker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
+  uris.orEmpty().forEach{uri->runCatching{com.fidiboquote.koodo.reader.data.FontManager.importFont(this,uri)}.onFailure{Toast.makeText(this,it.message?:"Font import failed",Toast.LENGTH_LONG).show()}}
+  Toast.makeText(this,"فونت‌ها به کتاب‌خوان اضافه شدند",Toast.LENGTH_SHORT).show()
+ }
  private val backupExport=registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
   if(uri!=null)runCatching{db.close();com.fidiboquote.koodo.reader.data.BackupManager.export(this,uri);db=LibraryDatabase(this)}.onSuccess{Toast.makeText(this,"نسخهٔ پشتیبان ذخیره شد",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Backup failed",Toast.LENGTH_LONG).show()}
  }
@@ -36,6 +40,7 @@ class LibraryActivity:AppCompatActivity(){
   root.addView(actions)
   root.addView(Button(this).apply{text="مجموعه‌ها";setOnClickListener{showCollections()}})
   root.addView(Button(this).apply{text="تنظیم هوش مصنوعی";setOnClickListener{AiSettingsDialog.show(this@LibraryActivity)}})
+  root.addView(Button(this).apply{text="افزودن فونت TTF / OTF";setOnClickListener{fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))}})
   root.addView(Button(this).apply{text="پشتیبان‌گیری و بازیابی";setOnClickListener{
    androidx.appcompat.app.AlertDialog.Builder(this@LibraryActivity).setTitle("پشتیبان کتابخانه").setItems(arrayOf("ساخت نسخهٔ پشتیبان","بازیابی از نسخهٔ پشتیبان")){_,which->
     if(which==0)backupExport.launch("Reader-Backup-${System.currentTimeMillis()}.zip") else backupImport.launch(arrayOf("application/zip","application/octet-stream"))
