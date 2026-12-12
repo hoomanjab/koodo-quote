@@ -46,7 +46,7 @@ jobs:
               if line.startswith("const pdfjsPath ="):
                   lines[i] = 'const pdfjsPath = (path) => "pdfjs/" + path;'
                   break
-          pdf.write_text("\\n".join(lines) + "\\n")
+          pdf.write_text("\n".join(lines) + "\n")
           PY
           yarn build
           mkdir -p ../app/src/main/assets/reader/pdfjs
