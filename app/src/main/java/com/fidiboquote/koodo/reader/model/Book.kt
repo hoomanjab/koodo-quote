@@ -6,4 +6,5 @@ enum class BookFormat(val extension:String) {
  companion object { fun fromName(name:String)=entries.firstOrNull{it.extension==name.substringAfterLast('.',"").lowercase()}?:UNKNOWN }
 }
 enum class AnnotationType { HIGHLIGHT,NOTE,BOOKMARK,QUOTE }
-data class BookAnnotation(val id:Long,val bookId:Long,val type:AnnotationType,val selectedText:String,val note:String,val location:String,val color:Int,val createdAt:Long,val updatedAt:Long)
+data class BookAnnotation(val id:Long,val bookId:Long,val type:AnnotationType,val selectedText:String,val note:String,val location:String,val color:Int,val createdAt:Long,val updatedAt:Long,val rangeData:String="")
+data class BookCollection(val id:Long,val name:String,val createdAt:Long)
