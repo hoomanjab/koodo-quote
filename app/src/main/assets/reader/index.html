@@ -41,7 +41,7 @@ window.ReactNativeWebView={postMessage:function(message){
  try{
   const payload=JSON.parse(String(message));
   if(payload.event==="get-ocr-result"){
-   fetch(payload.imageUrl).then(r=>r.blob()).then(blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)})).then(dataUrl=>AndroidReader.performOcr(payload.index,dataUrl)).catch(e=>AndroidReader.onError("OCR: "+e.message));
+   if(payload.imageUrl){fetch(payload.imageUrl).then(r=>r.blob()).then(blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)})).then(dataUrl=>AndroidReader.performOcr(payload.index,dataUrl)).catch(e=>AndroidReader.onError("OCR: "+e.message));}else{AndroidReader.performOcr(payload.index,"");}
   }else AndroidReader.onLog(String(message));
  }catch(e){try{AndroidReader.onLog(String(message))}catch(ignore){}}
 }};
