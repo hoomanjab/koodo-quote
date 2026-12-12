@@ -20,6 +20,7 @@ class ReaderActivity:AppCompatActivity() {
  private lateinit var db:LibraryDatabase
  private var bookId:Long=-1
  private var bookFile:File?=null
+ private var readingStartedAt:Long=0
 
  @SuppressLint("SetJavaScriptEnabled")
  override fun onCreate(savedInstanceState:Bundle?) {
@@ -108,6 +109,8 @@ class ReaderActivity:AppCompatActivity() {
    }
   }
  }
+ override fun onResume(){super.onResume();readingStartedAt=System.currentTimeMillis()}
+ override fun onPause(){if(readingStartedAt>0){val seconds=(System.currentTimeMillis()-readingStartedAt)/1000;db.recordReadingSession(bookId,seconds,System.currentTimeMillis());readingStartedAt=0};super.onPause()}
  @Suppress("DEPRECATION")
  override fun onBackPressed(){if(::web.isInitialized&&web.canGoBack())web.goBack()else super.onBackPressed()}
 }
