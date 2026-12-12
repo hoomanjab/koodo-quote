@@ -38,7 +38,7 @@ class ReaderActivity:AppCompatActivity() {
  private val fontPicker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
   val imported=uris.orEmpty().mapNotNull{uri->runCatching{com.fidiboquote.koodo.reader.data.FontManager.importFont(this,uri)}.getOrNull()}
   if(::web.isInitialized)web.evaluateJavascript("window.refreshReaderFonts && window.refreshReaderFonts()",null)
-  Toast.makeText(this,if(imported.isNotEmpty())"${imported.size} فونت به کتاب‌خوان اضافه شد" else "فونتی وارد نشد",Toast.LENGTH_LONG).show()
+  Toast.makeText(this,if(imported.isNotEmpty())"${imported.size} font(s) added to the reader" else "No fonts were imported",Toast.LENGTH_LONG).show()
  }
 
  @SuppressLint("SetJavaScriptEnabled")
@@ -53,7 +53,7 @@ class ReaderActivity:AppCompatActivity() {
   bookFileName=bookFile?.name.orEmpty()
   bookTitle=book.title.ifBlank{bookFile?.nameWithoutExtension.orEmpty()}
   bookAuthor=book.author
-  if(bookFile?.isFile!=true){Toast.makeText(this,"فایل کتاب پیدا نشد",Toast.LENGTH_LONG).show();finish();return}
+  if(bookFile?.isFile!=true){Toast.makeText(this,"Book file not found",Toast.LENGTH_LONG).show();finish();return}
   web=WebView(this).apply {
    settings.javaScriptEnabled=true;settings.domStorageEnabled=true;settings.allowFileAccess=true
    settings.allowContentAccess=false;settings.allowFileAccessFromFileURLs=true;settings.allowUniversalAccessFromFileURLs=true
@@ -79,7 +79,7 @@ class ReaderActivity:AppCompatActivity() {
     }
     override fun onReceivedError(view:WebView?,request:WebResourceRequest?,error:WebResourceError?){
      super.onReceivedError(view,request,error)
-     if(request?.isForMainFrame==true)Toast.makeText(this@ReaderActivity,"خطا در بارگذاری کتاب",Toast.LENGTH_LONG).show()
+     if(request?.isForMainFrame==true)Toast.makeText(this@ReaderActivity,"Failed to load book",Toast.LENGTH_LONG).show()
     }
    }
   }
@@ -90,7 +90,7 @@ class ReaderActivity:AppCompatActivity() {
   @JavascriptInterface fun onProgress(location:String,fraction:Float){runOnUiThread{db.saveProgress(bookId,location,fraction,System.currentTimeMillis())}}
   @JavascriptInterface fun onError(message:String){runOnUiThread{Toast.makeText(this@ReaderActivity,message,Toast.LENGTH_LONG).show()}}
   @JavascriptInterface fun onLog(message:String){}
-  @JavascriptInterface fun speak(text:String){runOnUiThread{if(ttsReady)tts?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"reader-tts")else onError("موتور گفتار سیستم آماده نیست.")}}
+  @JavascriptInterface fun speak(text:String){runOnUiThread{if(ttsReady)tts?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"reader-tts")else onError("System speech engine is not ready.")}}
   @JavascriptInterface fun stopSpeaking(){runOnUiThread{tts?.stop()}}
   @JavascriptInterface fun isSpeaking():Boolean=tts?.isSpeaking?:false
 
@@ -121,7 +121,7 @@ class ReaderActivity:AppCompatActivity() {
   }
   @JavascriptInterface fun askAi(kind:String,text:String){
    Thread{
-    val answer=runCatching{com.fidiboquote.koodo.reader.ai.AiService.complete(this@ReaderActivity,kind,text)}.getOrElse{"خطا: "+(it.message?:"درخواست ناموفق بود.")}
+    val answer=runCatching{com.fidiboquote.koodo.reader.ai.AiService.complete(this@ReaderActivity,kind,text)}.getOrElse{"Error: "+(it.message?:"Request failed.")}
     runOnUiThread{web.evaluateJavascript("window.receiveAiResult("+JSONObject.quote(answer)+")",null)}
    }.start()
   }
@@ -129,7 +129,7 @@ class ReaderActivity:AppCompatActivity() {
    if(text.isBlank()||range.isBlank())return
    val now=System.currentTimeMillis()
    db.addAnnotation(BookAnnotation(0,bookId,AnnotationType.HIGHLIGHT,text,"",location,color,now,now,range))
-   runOnUiThread{Toast.makeText(this@ReaderActivity,"هایلایت ذخیره شد",Toast.LENGTH_SHORT).show()}
+   runOnUiThread{Toast.makeText(this@ReaderActivity,"Highlight saved",Toast.LENGTH_SHORT).show()}
   }
   @JavascriptInterface fun saveNote(text:String,location:String,range:String,note:String){
    val now=System.currentTimeMillis()
@@ -138,7 +138,7 @@ class ReaderActivity:AppCompatActivity() {
   @JavascriptInterface fun addBookmark(location:String){
    val now=System.currentTimeMillis()
    db.addAnnotation(BookAnnotation(0,bookId,AnnotationType.BOOKMARK,"","",location,0xff78909c.toInt(),now,now))
-   runOnUiThread{Toast.makeText(this@ReaderActivity,"نشانک ذخیره شد",Toast.LENGTH_SHORT).show()}
+   runOnUiThread{Toast.makeText(this@ReaderActivity,"Bookmark saved",Toast.LENGTH_SHORT).show()}
   }
   @JavascriptInterface fun pickFonts(){runOnUiThread{fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))}}
   @JavascriptInterface fun getFonts():String{
