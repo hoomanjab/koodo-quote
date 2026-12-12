@@ -30,8 +30,9 @@ class LibraryDatabase(context:Context):SQLiteOpenHelper(context,"reader-library.
   val id=writableDatabase.insertWithOnConflict("books",null,v,SQLiteDatabase.CONFLICT_IGNORE)
   return if(id!=-1L)id else readableDatabase.rawQuery("SELECT id FROM books WHERE local_path=?",arrayOf(path)).use{if(it.moveToFirst())it.getLong(0)else -1L}
  }
- fun books(query:String=""):List<Book> {
-  val sql=if(query.isBlank())"SELECT * FROM books ORDER BY last_opened_at DESC,added_at DESC" else "SELECT * FROM books WHERE title LIKE ? OR author LIKE ? ORDER BY title COLLATE NOCASE"
+ fun books(query:String="",sort:String="recent"):List<Book> {
+  val order=when(sort){"title"->"title COLLATE NOCASE";"author"->"author COLLATE NOCASE";"added"->"added_at DESC";"progress"->"progress DESC";else->"last_opened_at DESC,added_at DESC"}
+  val sql=if(query.isBlank())"SELECT * FROM books ORDER BY $order" else "SELECT * FROM books WHERE title LIKE ? OR author LIKE ? ORDER BY $order"
   val args=if(query.isBlank())emptyArray()else arrayOf("%$query%","%$query%")
   return readableDatabase.rawQuery(sql,args).use{c->buildList{while(c.moveToNext())add(Book(c.getLong(0),c.getString(1),c.getString(2),BookFormat.valueOf(c.getString(3)),c.getString(4),c.getString(5),c.getLong(6),c.getLong(7),c.getFloat(8),c.getString(9)))}}
  }
