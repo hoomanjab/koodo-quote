@@ -28,6 +28,7 @@ class ReaderActivity:AppCompatActivity() {
  override fun onCreate(savedInstanceState:Bundle?) {
   super.onCreate(savedInstanceState)
   db=LibraryDatabase(this)
+  assetLoader=WebViewAssetLoader.Builder().addPathHandler("/assets/",WebViewAssetLoader.AssetsPathHandler(this)).build()
   bookId=intent.getLongExtra("book_id",-1)
   val book=db.books().firstOrNull{it.id==bookId} ?: run { finish();return }
   bookFile=File(book.localPath)
@@ -39,6 +40,7 @@ class ReaderActivity:AppCompatActivity() {
    webViewClient=object:WebViewClient(){
     override fun shouldInterceptRequest(view:WebView?,request:WebResourceRequest?):WebResourceResponse?{
      val url=request?.url?:return null
+     assetLoader.shouldInterceptRequest(url)?.let{return it}
      if(url.host=="reader.local"&&url.path?.startsWith("/fonts/")==true){
       val name=Uri.decode(url.lastPathSegment?:return null)
       val font=File(filesDir,"fonts/$name")
