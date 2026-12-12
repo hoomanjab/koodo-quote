@@ -2,6 +2,7 @@ package com.fidiboquote.koodo
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.res.ColorStateList
 import android.content.Intent
 import android.graphics.*
 import android.os.Build
@@ -84,6 +85,24 @@ class MainActivity : AppCompatActivity() {
     }
     private var lastBitmap: Bitmap? = null
 
+    private val uiInk = Color.parseColor("#111014")
+    private val uiPanel = Color.parseColor("#211E25")
+    private val uiPaper = Color.parseColor("#F3EADC")
+    private val uiAmber = Color.parseColor("#D8A45E")
+    private fun styleField(field: EditText) {
+        field.setTextColor(uiPaper)
+        field.setHintTextColor(Color.parseColor("#A79B91"))
+        field.setPadding(18, 16, 18, 16)
+        field.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(uiPanel); cornerRadius = 16f; setStroke(1, Color.parseColor("#49414A"))
+        }
+    }
+    private fun styleButton(button: Button, primary: Boolean = false) {
+        button.setTextColor(if (primary) uiInk else uiPaper)
+        button.backgroundTintList = ColorStateList.valueOf(if (primary) uiAmber else Color.parseColor("#39313A"))
+        button.isAllCaps = false
+    }
+
     private lateinit var previewImg: ImageView
     private lateinit var etQuote: EditText
     private lateinit var etTitle: EditText
@@ -92,19 +111,31 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        window.statusBarColor = uiInk
+        window.navigationBarColor = uiInk
 
         val prefs = getSharedPreferences("fidibo_koodo_prefs", Context.MODE_PRIVATE)
 
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply { setBackgroundColor(uiInk) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(36, 36, 36, 48)
+            setPadding(24, 24, 24, 36)
+            setBackgroundColor(uiInk)
         }
         scroll.addView(root)
         setContentView(scroll)
 
+        val studioTitle = TextView(this).apply {
+            text = "AFTER HOURS  /  QUOTE STUDIO"
+            textSize = 11f
+            setTextColor(uiAmber)
+            setPadding(0, 0, 0, 18)
+        }
+        root.addView(studioTitle)
+
         previewImg = ImageView(this).apply {
             adjustViewBounds = true
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(uiPanel); cornerRadius = 18f }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -143,8 +174,11 @@ class MainActivity : AppCompatActivity() {
         }
         libraryRow.addView(btnChooseBook)
         libraryRow.addView(btnChooseFolder)
+        styleButton(btnChooseBook, true); styleButton(btnChooseFolder)
         root.addView(libraryRow)
 
+        styleField(etQuote); styleField(etTitle); styleField(etAuthor)
+        etQuote.setHint("متن نقل‌قول…")
         root.addView(etQuote)
         root.addView(etTitle)
         root.addView(etAuthor)
@@ -196,6 +230,7 @@ class MainActivity : AppCompatActivity() {
                 shareCard()
             }
         }
+        styleButton(btnSave, true); styleButton(btnShare)
         btnRow.addView(btnSave)
         btnRow.addView(btnShare)
         root.addView(btnRow)
@@ -204,6 +239,7 @@ class MainActivity : AppCompatActivity() {
             text = "به‌روزرسانی پیش‌نمایش"
             setOnClickListener { renderCard() }
         }
+        styleButton(btnRefresh)
         root.addView(btnRefresh)
 
         handleIncomingIntent(intent)
