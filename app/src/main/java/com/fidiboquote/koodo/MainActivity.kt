@@ -38,34 +38,34 @@ data class QuoteTheme(
 class MainActivity : AppCompatActivity() {
 
     private val themes = listOf(
-        QuoteTheme("زرشکی اصیل", Color.parseColor("#6B1D2F"), Color.parseColor("#FDF6EC"), Color.parseColor("#E6C2C7"), Color.parseColor("#DAAF6B"), Color.parseColor("#9E4F60")),
-        QuoteTheme("سبز کله‌غازی", Color.parseColor("#0F3D3E"), Color.parseColor("#F4F1EA"), Color.parseColor("#B5CECE"), Color.parseColor("#D4A373"), Color.parseColor("#3A6869")),
-        QuoteTheme("سرمه‌ای لاجوردی", Color.parseColor("#162447"), Color.parseColor("#F6F4EF"), Color.parseColor("#B8C5E0"), Color.parseColor("#E0A96D"), Color.parseColor("#3B4B75")),
-        QuoteTheme("قهوه‌ای اسپرسو", Color.parseColor("#2C1E18"), Color.parseColor("#F7EFE5"), Color.parseColor("#D6C3B3"), Color.parseColor("#D48C5A"), Color.parseColor("#57433A")),
-        QuoteTheme("زیتونی تیره", Color.parseColor("#2B331F"), Color.parseColor("#F5F3EB"), Color.parseColor("#C4CCB3"), Color.parseColor("#D4A373"), Color.parseColor("#505A40")),
-        QuoteTheme("ذغالی کلاسیک", Color.parseColor("#1C1E21"), Color.parseColor("#F3F2EE"), Color.parseColor("#A8ABB2"), Color.parseColor("#C9A66B"), Color.parseColor("#3B3E44")),
-        QuoteTheme("کاغذ کاهی", Color.parseColor("#F6EFE2"), Color.parseColor("#2B2118"), Color.parseColor("#6E5A48"), Color.parseColor("#8B2635"), Color.parseColor("#DCCDB7")),
-        QuoteTheme("عاجی کتابی", Color.parseColor("#FAF8F5"), Color.parseColor("#1F2421"), Color.parseColor("#5C6460"), Color.parseColor("#0F4C4C"), Color.parseColor("#DFDCD7")),
-        QuoteTheme("عنابی مخملی", Color.parseColor("#4A1525"), Color.parseColor("#FAF3EC"), Color.parseColor("#DFB8C2"), Color.parseColor("#E2B478"), Color.parseColor("#7A3A4E")),
-        QuoteTheme("آلبالویی عمیق", Color.parseColor("#581C38"), Color.parseColor("#FDF4F7"), Color.parseColor("#E4BCCB"), Color.parseColor("#E6B89C"), Color.parseColor("#884464")),
-        QuoteTheme("شرابی تیره", Color.parseColor("#3B0D16"), Color.parseColor("#F9F1EC"), Color.parseColor("#D8B4BA"), Color.parseColor("#D4A373"), Color.parseColor("#68303B")),
-        QuoteTheme("بادمجانی اصیل", Color.parseColor("#361D32"), Color.parseColor("#F8F2F7"), Color.parseColor("#D5C0D2"), Color.parseColor("#DFB67E"), Color.parseColor("#61425C")),
-        QuoteTheme("بنفش شاه‌توتی", Color.parseColor("#2E1A47"), Color.parseColor("#F6F3FA"), Color.parseColor("#C9BFE0"), Color.parseColor("#E0B973"), Color.parseColor("#573E75")),
-        QuoteTheme("نیلی ایرانی", Color.parseColor("#1E2952"), Color.parseColor("#F5F7FA"), Color.parseColor("#BBC5E2"), Color.parseColor("#DEB887"), Color.parseColor("#465484")),
-        QuoteTheme("آبی پروس", Color.parseColor("#0B2545"), Color.parseColor("#F3F6FA"), Color.parseColor("#B4C7DF"), Color.parseColor("#D9A86C"), Color.parseColor("#335074")),
-        QuoteTheme("آبی نفتی", Color.parseColor("#13313D"), Color.parseColor("#F2F6F7"), Color.parseColor("#B2CAD2"), Color.parseColor("#D9A46E"), Color.parseColor("#3A5D6B")),
-        QuoteTheme("سبز یشمی تیره", Color.parseColor("#11382B"), Color.parseColor("#F3F8F5"), Color.parseColor("#B5D1C5"), Color.parseColor("#D7B274"), Color.parseColor("#386455")),
-        QuoteTheme("سبز خزه‌ای", Color.parseColor("#243B2E"), Color.parseColor("#F4F7F4"), Color.parseColor("#BDCFC4"), Color.parseColor("#D4A86E"), Color.parseColor("#496555")),
-        QuoteTheme("سبز مریم‌گلی تیره", Color.parseColor("#2F3E34"), Color.parseColor("#F5F7F4"), Color.parseColor("#C3CEC6"), Color.parseColor("#D9AE78"), Color.parseColor("#54665A")),
-        QuoteTheme("مسی سوخته", Color.parseColor("#5C2C1D"), Color.parseColor("#FAF3ED"), Color.parseColor("#DFC2B6"), Color.parseColor("#E5B97E"), Color.parseColor("#885140")),
-        QuoteTheme("سفالی / آجری", Color.parseColor("#6E2E20"), Color.parseColor("#FBF4EE"), Color.parseColor("#E5C6BC"), Color.parseColor("#E8C388"), Color.parseColor("#9A5445")),
-        QuoteTheme("خردلی عمیق", Color.parseColor("#594214"), Color.parseColor("#FBF7EC"), Color.parseColor("#E0D0AC"), Color.parseColor("#F0CF85"), Color.parseColor("#856A36")),
-        QuoteTheme("شکلاتی تیره", Color.parseColor("#362419"), Color.parseColor("#F7F1EA"), Color.parseColor("#D2C1B4"), Color.parseColor("#D8A473"), Color.parseColor("#5E4739")),
-        QuoteTheme("دودی / گرافیتی", Color.parseColor("#2B2D31"), Color.parseColor("#F4F4F2"), Color.parseColor("#B5B8BE"), Color.parseColor("#D1AF72"), Color.parseColor("#4D5056")),
-        QuoteTheme("مشکی جوهر", Color.parseColor("#0F1115"), Color.parseColor("#F5F5F3"), Color.parseColor("#9EA3AE"), Color.parseColor("#C9A66B"), Color.parseColor("#30343C")),
-        QuoteTheme("کرم وانیلی", Color.parseColor("#F3E9D2"), Color.parseColor("#2A2118"), Color.parseColor("#6B5B4A"), Color.parseColor("#7A2332"), Color.parseColor("#D5C6AA")),
-        QuoteTheme("کتان خاکی", Color.parseColor("#EAE0D5"), Color.parseColor("#26201B"), Color.parseColor("#665A4F"), Color.parseColor("#144545"), Color.parseColor("#CCBEB0")),
-        QuoteTheme("صورتی چرک ملایم", Color.parseColor("#F2E2E2"), Color.parseColor("#2D181B"), Color.parseColor("#6E4B50"), Color.parseColor("#7D2335"), Color.parseColor("#D6BEBE"))
+        QuoteTheme("Classic Burgundy", Color.parseColor("#6B1D2F"), Color.parseColor("#FDF6EC"), Color.parseColor("#E6C2C7"), Color.parseColor("#DAAF6B"), Color.parseColor("#9E4F60")),
+        QuoteTheme("Deep Teal", Color.parseColor("#0F3D3E"), Color.parseColor("#F4F1EA"), Color.parseColor("#B5CECE"), Color.parseColor("#D4A373"), Color.parseColor("#3A6869")),
+        QuoteTheme("Lapis Navy", Color.parseColor("#162447"), Color.parseColor("#F6F4EF"), Color.parseColor("#B8C5E0"), Color.parseColor("#E0A96D"), Color.parseColor("#3B4B75")),
+        QuoteTheme("Espresso", Color.parseColor("#2C1E18"), Color.parseColor("#F7EFE5"), Color.parseColor("#D6C3B3"), Color.parseColor("#D48C5A"), Color.parseColor("#57433A")),
+        QuoteTheme("Dark Olive", Color.parseColor("#2B331F"), Color.parseColor("#F5F3EB"), Color.parseColor("#C4CCB3"), Color.parseColor("#D4A373"), Color.parseColor("#505A40")),
+        QuoteTheme("Classic Charcoal", Color.parseColor("#1C1E21"), Color.parseColor("#F3F2EE"), Color.parseColor("#A8ABB2"), Color.parseColor("#C9A66B"), Color.parseColor("#3B3E44")),
+        QuoteTheme("Vintage Paper", Color.parseColor("#F6EFE2"), Color.parseColor("#2B2118"), Color.parseColor("#6E5A48"), Color.parseColor("#8B2635"), Color.parseColor("#DCCDB7")),
+        QuoteTheme("Book Ivory", Color.parseColor("#FAF8F5"), Color.parseColor("#1F2421"), Color.parseColor("#5C6460"), Color.parseColor("#0F4C4C"), Color.parseColor("#DFDCD7")),
+        QuoteTheme("Velvet Wine", Color.parseColor("#4A1525"), Color.parseColor("#FAF3EC"), Color.parseColor("#DFB8C2"), Color.parseColor("#E2B478"), Color.parseColor("#7A3A4E")),
+        QuoteTheme("Deep Cherry", Color.parseColor("#581C38"), Color.parseColor("#FDF4F7"), Color.parseColor("#E4BCCB"), Color.parseColor("#E6B89C"), Color.parseColor("#884464")),
+        QuoteTheme("Dark Wine", Color.parseColor("#3B0D16"), Color.parseColor("#F9F1EC"), Color.parseColor("#D8B4BA"), Color.parseColor("#D4A373"), Color.parseColor("#68303B")),
+        QuoteTheme("Classic Aubergine", Color.parseColor("#361D32"), Color.parseColor("#F8F2F7"), Color.parseColor("#D5C0D2"), Color.parseColor("#DFB67E"), Color.parseColor("#61425C")),
+        QuoteTheme("Mulberry", Color.parseColor("#2E1A47"), Color.parseColor("#F6F3FA"), Color.parseColor("#C9BFE0"), Color.parseColor("#E0B973"), Color.parseColor("#573E75")),
+        QuoteTheme("Persian Indigo", Color.parseColor("#1E2952"), Color.parseColor("#F5F7FA"), Color.parseColor("#BBC5E2"), Color.parseColor("#DEB887"), Color.parseColor("#465484")),
+        QuoteTheme("Prussian Blue", Color.parseColor("#0B2545"), Color.parseColor("#F3F6FA"), Color.parseColor("#B4C7DF"), Color.parseColor("#D9A86C"), Color.parseColor("#335074")),
+        QuoteTheme("Petrol Blue", Color.parseColor("#13313D"), Color.parseColor("#F2F6F7"), Color.parseColor("#B2CAD2"), Color.parseColor("#D9A46E"), Color.parseColor("#3A5D6B")),
+        QuoteTheme("Dark Jade", Color.parseColor("#11382B"), Color.parseColor("#F3F8F5"), Color.parseColor("#B5D1C5"), Color.parseColor("#D7B274"), Color.parseColor("#386455")),
+        QuoteTheme("Moss Green", Color.parseColor("#243B2E"), Color.parseColor("#F4F7F4"), Color.parseColor("#BDCFC4"), Color.parseColor("#D4A86E"), Color.parseColor("#496555")),
+        QuoteTheme("Dark Sage", Color.parseColor("#2F3E34"), Color.parseColor("#F5F7F4"), Color.parseColor("#C3CEC6"), Color.parseColor("#D9AE78"), Color.parseColor("#54665A")),
+        QuoteTheme("Burnt Copper", Color.parseColor("#5C2C1D"), Color.parseColor("#FAF3ED"), Color.parseColor("#DFC2B6"), Color.parseColor("#E5B97E"), Color.parseColor("#885140")),
+        QuoteTheme("Terracotta", Color.parseColor("#6E2E20"), Color.parseColor("#FBF4EE"), Color.parseColor("#E5C6BC"), Color.parseColor("#E8C388"), Color.parseColor("#9A5445")),
+        QuoteTheme("Deep Mustard", Color.parseColor("#594214"), Color.parseColor("#FBF7EC"), Color.parseColor("#E0D0AC"), Color.parseColor("#F0CF85"), Color.parseColor("#856A36")),
+        QuoteTheme("Dark Chocolate", Color.parseColor("#362419"), Color.parseColor("#F7F1EA"), Color.parseColor("#D2C1B4"), Color.parseColor("#D8A473"), Color.parseColor("#5E4739")),
+        QuoteTheme("Smoke Graphite", Color.parseColor("#2B2D31"), Color.parseColor("#F4F4F2"), Color.parseColor("#B5B8BE"), Color.parseColor("#D1AF72"), Color.parseColor("#4D5056")),
+        QuoteTheme("Ink Black", Color.parseColor("#0F1115"), Color.parseColor("#F5F5F3"), Color.parseColor("#9EA3AE"), Color.parseColor("#C9A66B"), Color.parseColor("#30343C")),
+        QuoteTheme("Vanilla Cream", Color.parseColor("#F3E9D2"), Color.parseColor("#2A2118"), Color.parseColor("#6B5B4A"), Color.parseColor("#7A2332"), Color.parseColor("#D5C6AA")),
+        QuoteTheme("Natural Linen", Color.parseColor("#EAE0D5"), Color.parseColor("#26201B"), Color.parseColor("#665A4F"), Color.parseColor("#144545"), Color.parseColor("#CCBEB0")),
+        QuoteTheme("Dusty Rose", Color.parseColor("#F2E2E2"), Color.parseColor("#2D181B"), Color.parseColor("#6E4B50"), Color.parseColor("#7D2335"), Color.parseColor("#D6BEBE"))
     )
 
     private var selectedThemeIdx = 0
@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity() {
                 )
             } catch (_: SecurityException) { }
             libraryPrefs.edit().putString("library_tree_uri", uri.toString()).apply()
-            Toast.makeText(this, "پوشهٔ کتابخانه ثبت شد", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Library folder saved", Toast.LENGTH_SHORT).show()
             showLibraryBooks()
         }
     }
@@ -110,7 +110,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
         window.statusBarColor = uiInk
         window.navigationBarColor = uiInk
 
@@ -144,21 +144,21 @@ class MainActivity : AppCompatActivity() {
         root.addView(previewImg)
 
         etQuote = EditText(this).apply {
-            hint = "متن نقل‌قول..."
+            hint = "Quote text..."
             minLines = 3
             gravity = Gravity.TOP or Gravity.START
         }
         etTitle = EditText(this).apply {
-            hint = "نام کتاب"
+            hint = "Book title"
             setText(prefs.getString("book_title", ""))
         }
         etAuthor = EditText(this).apply {
-            hint = "نویسنده / مترجم"
+            hint = "Author / Translator"
             setText(prefs.getString("book_author", ""))
         }
         val libraryRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val btnChooseBook = Button(this).apply {
-            text = "انتخاب کتاب از کتابخانه"
+            text = "Choose book from library"
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 10 }
             setOnClickListener {
                 if (libraryPrefs.getString("library_tree_uri", null) == null) {
@@ -169,7 +169,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val btnChooseFolder = Button(this).apply {
-            text = "انتخاب پوشه"
+            text = "Choose folder"
             setOnClickListener { folderPicker.launch(null) }
         }
         libraryRow.addView(btnChooseBook)
@@ -178,7 +178,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(libraryRow)
 
         styleField(etQuote); styleField(etTitle); styleField(etAuthor)
-        etQuote.setHint("متن نقل‌قول…")
+        etQuote.setHint("Quote text…")
         root.addView(etQuote)
         root.addView(etTitle)
         root.addView(etAuthor)
@@ -207,7 +207,7 @@ class MainActivity : AppCompatActivity() {
 
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val btnSave = Button(this).apply {
-            text = "ذخیره در گالری"
+            text = "Save to gallery"
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 12 }
             setOnClickListener {
                 prefs.edit()
@@ -219,7 +219,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val btnShare = Button(this).apply {
-            text = "اشتراک‌گذاری"
+            text = "Share"
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             setOnClickListener {
                 prefs.edit()
@@ -236,7 +236,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(btnRow)
 
         val btnRefresh = Button(this).apply {
-            text = "به‌روزرسانی پیش‌نمایش"
+            text = "Refresh preview"
             setOnClickListener { renderCard() }
         }
         styleButton(btnRefresh)
@@ -267,7 +267,7 @@ class MainActivity : AppCompatActivity() {
         if (!incoming.isNullOrBlank()) {
             etQuote.setText(incoming.trim())
         } else if (etQuote.text.isBlank()) {
-            etQuote.setText("ارزش هر کتاب به اندازه‌ی پرسش‌هایی است که در ذهن ما بیدار می‌کند.")
+            etQuote.setText("A book is only as valuable as the questions it awakens in us.")
         }
     }
 
@@ -275,7 +275,7 @@ class MainActivity : AppCompatActivity() {
         val rawUri = libraryPrefs.getString("library_tree_uri", null)
         val tree = rawUri?.let { DocumentFile.fromTreeUri(this, Uri.parse(it)) }
         if (tree == null || !tree.canRead()) {
-            Toast.makeText(this, "به پوشهٔ انتخاب‌شده دسترسی ندارم؛ دوباره انتخابش کن.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Cannot access the selected folder. Please choose it again.", Toast.LENGTH_LONG).show()
             folderPicker.launch(null)
             return
         }
@@ -295,17 +295,17 @@ class MainActivity : AppCompatActivity() {
 
         if (books.isEmpty()) {
             AlertDialog.Builder(this)
-                .setTitle("کتابی پیدا نشد")
-                .setMessage("در این پوشه فایلی با قالب EPUB، PDF، MOBI، AZW3، FB2 یا TXT پیدا نکردم. اگر کتاب‌ها داخل زیرپوشه‌اند، مطمئن شو پوشهٔ اصلی کتابخانه را انتخاب کرده‌ای.")
-                .setPositiveButton("انتخاب پوشهٔ دیگر") { _, _ -> folderPicker.launch(null) }
-                .setNegativeButton("باشه", null)
+                .setTitle("No books found")
+                .setMessage("No EPUB, PDF, MOBI, AZW3, FB2, or TXT files were found in this folder. If your books are in subfolders, choose the root library folder.")
+                .setPositiveButton("Choose folderٔ دیگر") { _, _ -> folderPicker.launch(null) }
+                .setNegativeButton("OK", null)
                 .show()
             return
         }
 
-        val labels = books.map { it.name ?: "کتاب بدون نام" }.toTypedArray()
+        val labels = books.map { it.name ?: "Untitled book" }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("کتاب موردنظر را انتخاب کن")
+            .setTitle("Select a book")
             .setItems(labels) { _, which ->
                 val file = books[which]
                 val fallbackTitle = file.name.orEmpty().substringBeforeLast('.')
@@ -313,9 +313,9 @@ class MainActivity : AppCompatActivity() {
                 etTitle.setText(metadata?.first?.takeIf { it.isNotBlank() } ?: fallbackTitle)
                 etAuthor.setText(metadata?.second.orEmpty())
                 renderCard()
-                Toast.makeText(this, "کتاب انتخاب شد", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Book selected", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("انصراف", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
@@ -348,7 +348,7 @@ class MainActivity : AppCompatActivity() {
     private fun renderCard() {
         val theme = themes[selectedThemeIdx]
         val raw = etQuote.text.toString().trim()
-        val display = if (raw.isNotEmpty() && !raw.startsWith("«")) "«$raw»" else raw.ifEmpty { "متن نقل‌قول" }
+        val display = if (raw.isNotEmpty() && !raw.startsWith("«")) "«$raw»" else raw.ifEmpty { "Quote text" }
 
         var size = 1080
         var fontSizePx = 50f
@@ -431,7 +431,7 @@ class MainActivity : AppCompatActivity() {
             typeface = Typeface.DEFAULT_BOLD
             textAlign = Paint.Align.RIGHT
         }
-        canvas.drawText(etTitle.text.toString().ifBlank { "عنوان کتاب" }, size - padX, footerTop + size * 0.048f, titlePaint)
+        canvas.drawText(etTitle.text.toString().ifBlank { "Book title" }, size - padX, footerTop + size * 0.048f, titlePaint)
 
         val author = etAuthor.text.toString().trim()
         if (author.isNotEmpty()) {
@@ -459,14 +459,14 @@ class MainActivity : AppCompatActivity() {
             val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
             if (uri != null) {
                 contentResolver.openOutputStream(uri)?.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                Toast.makeText(this, "در گالری ذخیره شد", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Saved to gallery", Toast.LENGTH_SHORT).show()
             }
         } else {
             val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "FidiboQuotes")
             dir.mkdirs()
             val file = File(dir, filename)
             FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            Toast.makeText(this, "ذخیره شد: ${file.absolutePath}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Saved to: ${file.absolutePath}", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -480,6 +480,6 @@ class MainActivity : AppCompatActivity() {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        startActivity(Intent.createChooser(intent, "اشتراک‌گذاری نقل‌قول"))
+        startActivity(Intent.createChooser(intent, "Share نقل‌قول"))
     }
 }
