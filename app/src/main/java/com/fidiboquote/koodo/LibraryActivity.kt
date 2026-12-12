@@ -48,54 +48,150 @@ class LibraryActivity:AppCompatActivity(){
   uris.orEmpty().forEach{uri->runCatching{importer.import(uri)}.onFailure{Toast.makeText(this,it.message?:"Import failed",Toast.LENGTH_LONG).show()}}
   renderBooks()
  }
+ private fun dp(value:Int)= (value*resources.displayMetrics.density).toInt()
+ private val ink=Color.rgb(16,16,20)
+ private val panel=Color.rgb(29,28,34)
+ private val wine=Color.rgb(103,27,45)
+ private val scarlet=Color.rgb(199,67,78)
+ private val amber=Color.rgb(216,164,94)
+ private val paper=Color.rgb(242,231,211)
+ private val muted=Color.rgb(157,148,140)
+
+ private fun label(value:String,size:Float,color:Int=paper,bold:Boolean=false)=TextView(this).apply{
+  text=value;textSize=size;setTextColor(color);if(bold)typeface=Typeface.DEFAULT_BOLD
+  gravity=Gravity.CENTER_VERTICAL
+ }
+ private fun rounded(color:Int,radius:Int=18,stroke:Int=0)=android.graphics.drawable.GradientDrawable().apply{
+  setColor(color);cornerRadius=dp(radius).toFloat();if(stroke!=0)setStroke(dp(1),stroke)
+ }
+ private fun actionChip(title:String,onClick:()->Unit)=TextView(this).apply{
+  text=title;textSize=13f;setTextColor(paper);gravity=Gravity.CENTER
+  setPadding(dp(15),dp(11),dp(15),dp(11));background=rounded(panel,22,0xFF39343B.toInt())
+  setOnClickListener{onClick()}
+  layoutParams=LinearLayout.LayoutParams(-2,-2).apply{marginEnd=dp(8)}
+ }
+ private fun showToolsMenu(){
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("اتاق کنترل")
+   .setItems(arrayOf("مجموعه‌ها","آمار مطالعه","تنظیم هوش مصنوعی","افزودن فونت TTF / OTF","خروجی یادداشت‌ها و هایلایت‌ها","تنظیم قفل PIN","کتابخانهٔ آنلاین (OPDS)","همگام‌سازی ابری (WebDAV)","پشتیبان‌گیری و بازیابی","نقل‌قول‌ساز")){_,which->when(which){
+    0->showCollections();1->showStats();2->AiSettingsDialog.show(this);3->fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))
+    4->showAnnotationExport();5->showPinSettings();6->showOpdsDialog();7->showWebDavDialog()
+    8->androidx.appcompat.app.AlertDialog.Builder(this).setTitle("پشتیبان کتابخانه").setItems(arrayOf("ساخت نسخهٔ پشتیبان","بازیابی از نسخهٔ پشتیبان")){_,i->if(i==0)backupExport.launch("Reader-Backup-${System.currentTimeMillis()}.zip")else backupImport.launch(arrayOf("application/zip","application/octet-stream"))}.show()
+    9->startActivity(Intent(this,MainActivity::class.java))
+   }}.setNegativeButton("بستن",null).show()
+ }
+
  override fun onCreate(savedInstanceState:Bundle?){
   super.onCreate(savedInstanceState);db=LibraryDatabase(this)
-  val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24);layoutDirection=View.LAYOUT_DIRECTION_RTL}
-  root.addView(TextView(this).apply{text="کتابخانه";textSize=26f;gravity=Gravity.CENTER_VERTICAL;setPadding(0,0,0,14)})
-  val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-  actions.addView(Button(this).apply{text="افزودن کتاب";setOnClickListener{picker.launch(arrayOf("*/*"))}},LinearLayout.LayoutParams(0,-2,1f))
-  actions.addView(Button(this).apply{text="نقل‌قول‌ساز";setOnClickListener{startActivity(Intent(this@LibraryActivity,MainActivity::class.java))}},LinearLayout.LayoutParams(0,-2,1f))
-  root.addView(actions)
-  root.addView(Button(this).apply{text="مجموعه‌ها";setOnClickListener{showCollections()}})
-  root.addView(Button(this).apply{text="آمار مطالعه";setOnClickListener{showStats()}})
-  root.addView(Button(this).apply{text="تنظیم هوش مصنوعی";setOnClickListener{AiSettingsDialog.show(this@LibraryActivity)}})
-  root.addView(Button(this).apply{text="افزودن فونت TTF / OTF";setOnClickListener{fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))}})
-  root.addView(Button(this).apply{text="خروجی یادداشت‌ها و هایلایت‌ها";setOnClickListener{showAnnotationExport()}})
-  root.addView(Button(this).apply{text="تنظیم قفل PIN";setOnClickListener{showPinSettings()}})
-  root.addView(Button(this).apply{text="کتابخانهٔ آنلاین (OPDS)";setOnClickListener{showOpdsDialog()}})
-  root.addView(Button(this).apply{text="همگام‌سازی ابری (WebDAV)";setOnClickListener{showWebDavDialog()}})
-  root.addView(Button(this).apply{text="پشتیبان‌گیری و بازیابی";setOnClickListener{
-   androidx.appcompat.app.AlertDialog.Builder(this@LibraryActivity).setTitle("پشتیبان کتابخانه").setItems(arrayOf("ساخت نسخهٔ پشتیبان","بازیابی از نسخهٔ پشتیبان")){_,which->
-    if(which==0)backupExport.launch("Reader-Backup-${System.currentTimeMillis()}.zip") else backupImport.launch(arrayOf("application/zip","application/octet-stream"))
-   }.show()
-  }})
-  search=EditText(this).apply{hint="جست‌وجوی عنوان یا نویسنده";addTextChangedListener(SimpleTextWatcher{renderBooks()})}
-  root.addView(search)
-  val sort=Spinner(this)
-  sort.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,listOf("آخرین مطالعه","عنوان","نویسنده","تاریخ افزودن","میزان پیشرفت"))
-  sort.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
-   override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}
-   override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long){sortMode=listOf("recent","title","author","added","progress")[position];renderBooks()}
+  window.statusBarColor=ink;window.navigationBarColor=ink
+  window.decorView.systemUiVisibility=0
+  val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(ink);layoutDirection=View.LAYOUT_DIRECTION_RTL}
+  val scroll=ScrollView(this).apply{clipToPadding=false;setPadding(dp(20),dp(16),dp(20),dp(28))}
+  val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+  scroll.addView(content)
+  root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+
+  val top=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+  val brand=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
+  brand.addView(label("AFTER HOURS  /  READER",10f,amber,true))
+  brand.addView(label("کتابخانه",30f,paper,true))
+  brand.addView(label("اتاق مطالعهٔ شخصی شما",12f,muted))
+  top.addView(brand)
+  val tools=TextView(this).apply{text="•••";textSize=23f;gravity=Gravity.CENTER;setTextColor(paper);background=rounded(panel,18);layoutParams=LinearLayout.LayoutParams(dp(48),dp(48));setOnClickListener{showToolsMenu()}}
+  top.addView(tools);content.addView(top)
+
+  val hero=LinearLayout(this).apply{
+   orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(20),dp(20),dp(20))
+   background=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,intArrayOf(wine,Color.rgb(43,25,34))).apply{cornerRadius=dp(22).toFloat()}
+   layoutParams=LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(22);bottomMargin=dp(20)}
   }
-  root.addView(sort)
-  val scroll=ScrollView(this);list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};scroll.addView(list)
-  root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f));setContentView(root);renderBooks()
+  hero.addView(label("THE PRIVATE READING ROOM",10f,amber,true))
+  hero.addView(label("هر کتاب، یک جهانِ دیگر.",23f,paper,true).apply{setPadding(0,dp(8),0,dp(5))})
+  hero.addView(label("کتاب‌هایت را نگه دار؛ مسیرت را از همان‌جا ادامه بده.",12f,0xFFE2D3C9.toInt()))
+  val heroActions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+  val add=TextView(this).apply{text="＋  افزودن کتاب";textSize=14f;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;padding( dp(16),dp(11),dp(16),dp(11));background=rounded(amber,14);setOnClickListener{picker.launch(arrayOf("*/*"))}}
+  heroActions.addView(add)
+  heroActions.addView(TextView(this).apply{text="نقل‌قول‌ساز ↗";textSize=13f;setTextColor(paper);gravity=Gravity.CENTER;padding(dp(14),dp(11),dp(14),dp(11));setOnClickListener{startActivity(Intent(this@LibraryActivity,MainActivity::class.java))}})
+  hero.addView(heroActions.apply{setPadding(0,dp(14),0,0)})
+  content.addView(hero)
+
+  val searchRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;background=rounded(panel,15);setPadding(dp(12),0,dp(12),0)}
+  search=EditText(this).apply{
+   hint="جست‌وجوی عنوان یا نویسنده";textSize=14f;setTextColor(paper);setHintTextColor(muted)
+   setSingleLine(true);background=null;setPadding(dp(6),dp(13),dp(6),dp(13))
+  }
+  searchRow.addView(label("⌕",23f,amber,true))
+  searchRow.addView(search,LinearLayout.LayoutParams(0,-2,1f))
+  content.addView(searchRow)
+
+  val section=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(22),0,dp(10))}
+  section.addView(label("قفسهٔ کتاب‌ها",18f,paper,true),LinearLayout.LayoutParams(0,-2,1f))
+  section.addView(label("YOUR LIBRARY",9f,muted,true))
+  content.addView(section)
+
+  val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+  val sort=Spinner(this).apply{
+   adapter=ArrayAdapter(this@LibraryActivity,android.R.layout.simple_spinner_dropdown_item,listOf("آخرین مطالعه","عنوان","نویسنده","تاریخ افزودن","میزان پیشرفت"))
+   onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
+    override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}
+    override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long){sortMode=listOf("recent","title","author","added","progress")[position];renderBooks()}
+   }
+  }
+  controls.addView(sort,LinearLayout.LayoutParams(0,-2,1f))
+  controls.addView(actionChip("مجموعه‌ها"){showCollections()})
+  content.addView(controls)
+  list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+  content.addView(list)
+  val shortcuts=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false}
+  val shortcutRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;setPadding(0,dp(20),0,dp(6))}
+  shortcutRow.addView(actionChip("هوش مصنوعی"){AiSettingsDialog.show(this@LibraryActivity)})
+  shortcutRow.addView(actionChip("OPDS"){showOpdsDialog()})
+  shortcutRow.addView(actionChip("WebDAV"){showWebDavDialog()})
+  shortcutRow.addView(actionChip("پشتیبان‌گیری"){backupExport.launch("Reader-Backup-${System.currentTimeMillis()}.zip")})
+  shortcutRow.addView(actionChip("فونت‌ها"){fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))})
+  shortcuts.addView(shortcutRow);content.addView(shortcuts)
+  search.addTextChangedListener(SimpleTextWatcher{renderBooks()})
+  setContentView(root);renderBooks()
  }
  private fun renderBooks(){
   if(!::list.isInitialized)return
   list.removeAllViews()
-  db.books(if(::search.isInitialized)search.text.toString() else "",sortMode).forEach{book->
-   val row=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,16,12,16);setBackgroundResource(android.R.drawable.list_selector_background)}
-   row.addView(TextView(this).apply{text=book.title;textSize=18f})
-   row.addView(TextView(this).apply{text=listOf(book.author,book.format.name,"${(book.progress*100).toInt()}%").filter{it.isNotBlank()}.joinToString(" · ");textSize=12f})
-   row.setOnClickListener{startActivity(Intent(this,ReaderActivity::class.java).putExtra("book_id",book.id))}
-   row.setOnLongClickListener{
+  val books=db.books(if(::search.isInitialized)search.text.toString() else "",sortMode)
+  if(books.isEmpty()){
+   val empty=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER;setPadding(dp(18),dp(34),dp(18),dp(34));background=rounded(panel,18)}
+   empty.addView(label(if(search.text.isNotBlank())"کتابی با این مشخصات پیدا نشد" else "قفسه هنوز خالی است",16f,paper,true))
+   empty.addView(label(if(search.text.isNotBlank())"عبارت دیگری را امتحان کن." else "اولین کتابت را وارد کن تا اینجا جان بگیرد.",12f,muted).apply{setPadding(0,dp(8),0,0)})
+   list.addView(empty);return
+  }
+  books.forEachIndexed{index,book->
+   val card=LinearLayout(this).apply{
+    orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(13),dp(13),dp(13),dp(13))
+    background=rounded(panel,17,0xFF353039.toInt())
+    layoutParams=LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)}
+   }
+   val cover=LinearLayout(this).apply{
+    orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER
+    background=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+     intArrayOf(if(index%4==0)wine else if(index%4==1)Color.rgb(91,57,38) else if(index%4==2)Color.rgb(42,63,62) else Color.rgb(59,48,66),Color.rgb(22,21,27))).apply{cornerRadius=dp(9).toFloat()}
+    layoutParams=LinearLayout.LayoutParams(dp(56),dp(78)).apply{marginEnd=dp(13)}
+   }
+   cover.addView(label(book.title.take(1).uppercase(),24f,amber,true))
+   val details=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
+   details.addView(label(book.title,15f,paper,true))
+   details.addView(label(book.author.ifBlank{"نویسنده نامشخص"},11f,muted).apply{setPadding(0,dp(4),0,dp(7))})
+   details.addView(label("${book.format.name.uppercase()}   ·   ${(book.progress*100).toInt()}٪",9f,amber,true))
+   val track=View(this).apply{background=rounded(0xFF454049.toInt(),4);layoutParams=LinearLayout.LayoutParams(-1,dp(3)).apply{topMargin=dp(9)}}
+   details.addView(track)
+   val progress=View(this).apply{background=rounded(scarlet,4);layoutParams=LinearLayout.LayoutParams((dp(160)*book.progress.coerceIn(0f,1f)).toInt().coerceAtLeast(dp(2)),dp(3)).apply{topMargin=-dp(3)}}
+   details.addView(progress)
+   card.addView(cover);card.addView(details)
+   card.setOnClickListener{startActivity(Intent(this,ReaderActivity::class.java).putExtra("book_id",book.id))}
+   card.setOnLongClickListener{
     androidx.appcompat.app.AlertDialog.Builder(this).setTitle(book.title)
      .setItems(arrayOf("حذف از کتابخانه","علامت‌گذاری به‌عنوان خوانده‌شده","افزودن به مجموعه","ویرایش اطلاعات کتاب")){_,which->
       when(which){0->{db.deleteBook(book.id);renderBooks()};1->{db.saveProgress(book.id,"",1f,System.currentTimeMillis());renderBooks()};2->assignBookToCollection(book.id);3->editBook(book.id,book.title,book.author)}
      }.show();true
    }
-   list.addView(row);list.addView(View(this).apply{setBackgroundColor(0x22000000);layoutParams=LinearLayout.LayoutParams(-1,1)})
+   list.addView(card)
   }
  }
  private fun editBook(id:Long,title:String,author:String){
