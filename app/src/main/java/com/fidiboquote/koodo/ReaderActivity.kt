@@ -36,6 +36,14 @@ class ReaderActivity:AppCompatActivity() {
    webViewClient=object:WebViewClient(){
     override fun shouldInterceptRequest(view:WebView?,request:WebResourceRequest?):WebResourceResponse?{
      val url=request?.url?:return null
+     if(url.host=="reader.local"&&url.path?.startsWith("/fonts/")==true){
+      val name=Uri.decode(url.lastPathSegment?:return null)
+      val font=File(filesDir,"fonts/$name")
+      if(font.isFile){
+       val mime=if(font.extension.equals("otf",true))"font/otf" else "font/ttf"
+       return WebResourceResponse(mime,"UTF-8",200,"OK",mapOf("Access-Control-Allow-Origin" to "*","Cache-Control" to "no-store"),font.inputStream())
+      }
+     }
      if(url.host=="reader.local"&&url.path=="/book/$bookId"){
       val stream=bookFile?.inputStream()?:return null
       val mime=when(book.format.name){"EPUB"->"application/epub+zip";"PDF"->"application/pdf";else->"application/octet-stream"}
@@ -76,6 +84,13 @@ class ReaderActivity:AppCompatActivity() {
    val now=System.currentTimeMillis()
    db.addAnnotation(BookAnnotation(0,bookId,AnnotationType.BOOKMARK,"","",location,0xff78909c.toInt(),now,now))
    runOnUiThread{Toast.makeText(this@ReaderActivity,"نشانک ذخیره شد",Toast.LENGTH_SHORT).show()}
+  }
+  @JavascriptInterface fun getFonts():String{
+   val result=JSONArray()
+   com.fidiboquote.koodo.reader.data.FontManager.fonts(this@ReaderActivity).forEach{font->
+    result.put(JSONObject().put("family",font.family).put("url","https://reader.local/fonts/"+Uri.encode(font.fileName)))
+   }
+   return result.toString()
   }
   @JavascriptInterface fun getAnnotations():String{
    val items=JSONArray()
