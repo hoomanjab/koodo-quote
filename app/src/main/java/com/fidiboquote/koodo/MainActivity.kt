@@ -224,6 +224,8 @@ class MainActivity : AppCompatActivity() {
             Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
             else -> null
         }
+        intent.getStringExtra("book_title")?.takeIf { it.isNotBlank() }?.let { etTitle.setText(it) }
+        intent.getStringExtra("book_author")?.takeIf { it.isNotBlank() }?.let { etAuthor.setText(it) }
         if (!incoming.isNullOrBlank()) {
             etQuote.setText(incoming.trim())
         } else if (etQuote.text.isBlank()) {
