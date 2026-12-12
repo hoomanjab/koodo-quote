@@ -56,6 +56,12 @@ class ReaderActivity:AppCompatActivity() {
   @JavascriptInterface fun onProgress(location:String,fraction:Float){runOnUiThread{db.saveProgress(bookId,location,fraction,System.currentTimeMillis())}}
   @JavascriptInterface fun onError(message:String){runOnUiThread{Toast.makeText(this@ReaderActivity,message,Toast.LENGTH_LONG).show()}}
   @JavascriptInterface fun onLog(message:String){}
+  @JavascriptInterface fun askAi(kind:String,text:String){
+   Thread{
+    val answer=runCatching{com.fidiboquote.koodo.reader.ai.AiService.complete(this@ReaderActivity,kind,text)}.getOrElse{"خطا: "+(it.message?:"درخواست ناموفق بود.")}
+    runOnUiThread{web.evaluateJavascript("window.receiveAiResult("+JSONObject.quote(answer)+")",null)}
+   }.start()
+  }
   @JavascriptInterface fun saveHighlight(text:String,location:String,range:String,color:Int){
    if(text.isBlank()||range.isBlank())return
    val now=System.currentTimeMillis()
