@@ -13,6 +13,7 @@ import android.webkit.*
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.webkit.WebViewAssetLoader
 import com.fidiboquote.koodo.reader.data.LibraryDatabase
@@ -34,6 +35,11 @@ class ReaderActivity:AppCompatActivity() {
  private var readingStartedAt:Long=0
  private var tts:TextToSpeech?=null
  private var ttsReady=false
+ private val fontPicker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
+  val imported=uris.orEmpty().mapNotNull{uri->runCatching{com.fidiboquote.koodo.reader.data.FontManager.importFont(this,uri)}.getOrNull()}
+  if(::web.isInitialized)web.evaluateJavascript("window.refreshReaderFonts && window.refreshReaderFonts()",null)
+  Toast.makeText(this,if(imported.isNotEmpty())"${imported.size} فونت به کتاب‌خوان اضافه شد" else "فونتی وارد نشد",Toast.LENGTH_LONG).show()
+ }
 
  @SuppressLint("SetJavaScriptEnabled")
  override fun onCreate(savedInstanceState:Bundle?) {
@@ -134,6 +140,7 @@ class ReaderActivity:AppCompatActivity() {
    db.addAnnotation(BookAnnotation(0,bookId,AnnotationType.BOOKMARK,"","",location,0xff78909c.toInt(),now,now))
    runOnUiThread{Toast.makeText(this@ReaderActivity,"نشانک ذخیره شد",Toast.LENGTH_SHORT).show()}
   }
+  @JavascriptInterface fun pickFonts(){runOnUiThread{fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))}}
   @JavascriptInterface fun getFonts():String{
    val result=JSONArray()
    com.fidiboquote.koodo.reader.data.FontManager.fonts(this@ReaderActivity).forEach{font->
