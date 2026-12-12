@@ -179,8 +179,8 @@ class LibraryActivity:AppCompatActivity(){
    cover.addView(label(book.title.take(1).uppercase(),24f,amber,true))
    val details=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
    details.addView(label(book.title,15f,paper,true))
-   details.addView(label(book.author.ifBlank{"Author نامشخص"},11f,muted).apply{setPadding(0,dp(4),0,dp(7))})
-   details.addView(label("${book.format.name.uppercase()}   ·   ${(book.progress*100).toInt()}٪",9f,amber,true))
+   details.addView(label(book.author.ifBlank{"Unknown author"},11f,muted).apply{setPadding(0,dp(4),0,dp(7))})
+   details.addView(label("${book.format.name.uppercase()}   ·   ${(book.progress*100).toInt()}%",9f,amber,true))
    val track=View(this).apply{background=rounded(0xFF454049.toInt(),4);layoutParams=LinearLayout.LayoutParams(-1,dp(3)).apply{topMargin=dp(9)}}
    details.addView(track)
    val progress=View(this).apply{background=rounded(scarlet,4);layoutParams=LinearLayout.LayoutParams((dp(160)*book.progress.coerceIn(0f,1f)).toInt().coerceAtLeast(dp(2)),dp(3)).apply{topMargin=-dp(3)}}
@@ -189,7 +189,7 @@ class LibraryActivity:AppCompatActivity(){
    card.setOnClickListener{startActivity(Intent(this,ReaderActivity::class.java).putExtra("book_id",book.id))}
    card.setOnLongClickListener{
     androidx.appcompat.app.AlertDialog.Builder(this).setTitle(book.title)
-     .setItems(arrayOf("حذف of LIBRARY","علامت‌گذاری به‌Title خوانده‌شده","Add to collection","Edit book details")){_,which->
+     .setItems(arrayOf("Remove from library","Mark as read","Add to collection","Edit book details")){_,which->
       when(which){0->{db.deleteBook(book.id);renderBooks()};1->{db.saveProgress(book.id,"",1f,System.currentTimeMillis());renderBooks()};2->assignBookToCollection(book.id);3->editBook(book.id,book.title,book.author)}
      }.show();true
    }
@@ -198,7 +198,7 @@ class LibraryActivity:AppCompatActivity(){
  }
  private fun editBook(id:Long,title:String,author:String){
   val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,0)}
-  val titleInput=EditText(this).apply{setText(title);hint="Title کتاب"}
+  val titleInput=EditText(this).apply{setText(title);hint="Book title"}
   val authorInput=EditText(this).apply{setText(author);hint="Author"}
   panel.addView(titleInput);panel.addView(authorInput)
   androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Edit book details").setView(panel).setPositiveButton("Save"){_,_->
@@ -213,7 +213,7 @@ class LibraryActivity:AppCompatActivity(){
   val user=EditText(this).apply{hint="Username (optional)";setText(prefs.getString("user",""))}
   val pass=EditText(this).apply{hint="Password (this session only)";inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD}
   panel.addView(url);panel.addView(user);panel.addView(pass)
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("WebDAV sync").setMessage("نشانی باید مسیر یک فایل ZIP باشد؛ مثلاً پوشهٔ پشتیبان در Nextcloud یا سرور شخصی. رمز عبور Save نمی‌شود.")
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("WebDAV sync").setMessage("Enter the direct URL to a ZIP file on Nextcloud or your own server. Your password is not stored.")
    .setView(panel).setPositiveButton("Upload backup"){_,_->runWebDav(true,url.text.toString().trim(),user.text.toString(),pass.text.toString())}
    .setNeutralButton("Download & restore"){_,_->runWebDav(false,url.text.toString().trim(),user.text.toString(),pass.text.toString())}
    .setNegativeButton("Cancel",null).show()
@@ -227,7 +227,7 @@ class LibraryActivity:AppCompatActivity(){
    val result=runCatching{if(upload)WebDavSync.upload(this,url,user,password)else WebDavSync.download(this,url,user,password)}
    runOnUiThread{
     db=LibraryDatabase(this)
-    if(result.isSuccess){if(!upload)renderBooks();Toast.makeText(this,if(upload)"پشتیبان روی WebDAV Save شد." else "Restore completed.",Toast.LENGTH_LONG).show()}
+    if(result.isSuccess){if(!upload)renderBooks();Toast.makeText(this,if(upload)"Backup uploaded to WebDAV." else "Restore completed.",Toast.LENGTH_LONG).show()}
     else Toast.makeText(this,result.exceptionOrNull()?.message?: "Sync failed.",Toast.LENGTH_LONG).show()
    }
   }.start()
@@ -239,16 +239,16 @@ class LibraryActivity:AppCompatActivity(){
   val user=EditText(this).apply{hint="Username (optional)"}
   val pass=EditText(this).apply{hint="Password (optional)";inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD}
   panel.addView(url);panel.addView(user);panel.addView(pass)
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("مرور LIBRARYٔ OPDS").setMessage("Enter a catalog feed URL. Available books will appear in the list.")
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Browse OPDS catalog").setMessage("Enter a catalog feed URL. Available books will appear in the list.")
    .setView(panel).setPositiveButton("Load catalog"){_,_->
     val address=url.text.toString().trim();val username=user.text.toString();val password=pass.text.toString()
     if(address.isBlank()){Toast.makeText(this,"Enter a feed URL.",Toast.LENGTH_SHORT).show();return@setPositiveButton}
     prefs.edit().putString("url",address).apply()
-    Toast.makeText(this,"در حال Load catalog…",Toast.LENGTH_SHORT).show()
+    Toast.makeText(this,"Loading catalog…",Toast.LENGTH_SHORT).show()
     Thread{
      val result=runCatching{OpdsClient(this,db).browse(address,username,password)}
      runOnUiThread{
-      if(result.isFailure){Toast.makeText(this,result.exceptionOrNull()?.message?:"خطا در Load catalog",Toast.LENGTH_LONG).show()}
+      if(result.isFailure){Toast.makeText(this,result.exceptionOrNull()?.message?:"Failed to load catalog",Toast.LENGTH_LONG).show()}
       else{
        val items=result.getOrDefault(emptyList())
        if(items.isEmpty()){Toast.makeText(this,"No downloadable books found in this feed.",Toast.LENGTH_LONG).show()}
@@ -257,7 +257,7 @@ class LibraryActivity:AppCompatActivity(){
          Toast.makeText(this,"Downloading book…",Toast.LENGTH_SHORT).show()
          Thread{
           val imported=runCatching{OpdsClient(this,db).download(items[index],username,password)}
-          runOnUiThread{if(imported.isSuccess){renderBooks();Toast.makeText(this,"کتاب به LIBRARY اضافه شد.",Toast.LENGTH_LONG).show()}else Toast.makeText(this,imported.exceptionOrNull()?.message?:"Download failed.",Toast.LENGTH_LONG).show()}
+          runOnUiThread{if(imported.isSuccess){renderBooks();Toast.makeText(this,"Book added to library.",Toast.LENGTH_LONG).show()}else Toast.makeText(this,imported.exceptionOrNull()?.message?:"Download failed.",Toast.LENGTH_LONG).show()}
          }.start()
         }.setNegativeButton("Close",null).show()
       }
@@ -279,7 +279,7 @@ class LibraryActivity:AppCompatActivity(){
   val confirm=EditText(this).apply{hint="Confirm new PIN";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
   if(enabled)panel.addView(old)
   panel.addView(fresh);panel.addView(confirm)
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(enabled)"تغییر PIN LIBRARY" else "فعال‌سازی قفل LIBRARY").setView(panel)
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(enabled)"Change library PIN" else "Enable library lock").setView(panel)
    .setPositiveButton("Save"){_,_->
     if(enabled&&!PinLockManager.verify(this,old.text.toString())){Toast.makeText(this,"Current PIN is incorrect.",Toast.LENGTH_LONG).show()}
     else if(fresh.text.length<4||fresh.text.toString()!=confirm.text.toString()){Toast.makeText(this,"PIN must contain at least 4 digits and match the confirmation.",Toast.LENGTH_LONG).show()}
@@ -291,7 +291,7 @@ class LibraryActivity:AppCompatActivity(){
  }
  private fun showUnlockDialog(){
   val input=EditText(this).apply{hint="PIN LIBRARY";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
-  val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle("قفل LIBRARY").setMessage("برای دسترسی به LIBRARY PIN را وارد کن.").setView(input).setPositiveButton("Unlock",null).create()
+  val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Library locked").setMessage("Enter your PIN to access your library.").setView(input).setPositiveButton("Unlock",null).create()
   dialog.setCancelable(false);dialog.setCanceledOnTouchOutside(false)
   dialog.setOnShowListener{dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener{
    if(PinLockManager.verify(this,input.text.toString())){unlockedForSession=true;dialog.dismiss()}
@@ -315,7 +315,7 @@ class LibraryActivity:AppCompatActivity(){
  }
  private fun showCollections(){
   val items=db.collections();val labels=items.map{it.name}.toMutableList();labels.add(0,"+ Create a collection")
-  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Collectionsی LIBRARY").setItems(labels.toTypedArray()){_,which->
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Library collections").setItems(labels.toTypedArray()){_,which->
    if(which==0){
     val input=EditText(this).apply{hint="Collection name"}
     androidx.appcompat.app.AlertDialog.Builder(this).setTitle("New collection").setView(input).setPositiveButton("Create"){_,_->val name=input.text.toString().trim();if(name.isNotEmpty()){db.createCollection(name);showCollections()}}.setNegativeButton("Cancel",null).show()
