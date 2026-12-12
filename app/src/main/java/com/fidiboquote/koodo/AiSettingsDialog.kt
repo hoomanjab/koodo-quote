@@ -18,7 +18,7 @@ object AiSettingsDialog {
   AlertDialog.Builder(context).setTitle("AI provider settings").setMessage("Compatible with OpenAI Chat Completions APIs. You will need an API key and, depending on the provider, available credits.").setView(root)
    .setPositiveButton("Save"){_,_->
     p.edit().putString("base_url",base.text.toString().trim()).putString("api_key",key.text.toString().trim()).putString("model",model.text.toString().trim()).putString("target_language",target.text.toString().trim()).apply()
-    Toast.makeText(context,"تنظیمات Save شد",Toast.LENGTH_SHORT).show()
+    Toast.makeText(context,"Settings saved",Toast.LENGTH_SHORT).show()
    }.setNegativeButton("Cancel",null).show()
  }
 }
