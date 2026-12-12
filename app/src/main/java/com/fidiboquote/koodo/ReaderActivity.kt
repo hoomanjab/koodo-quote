@@ -69,6 +69,13 @@ class ReaderActivity:AppCompatActivity() {
   @JavascriptInterface fun onProgress(location:String,fraction:Float){runOnUiThread{db.saveProgress(bookId,location,fraction,System.currentTimeMillis())}}
   @JavascriptInterface fun onError(message:String){runOnUiThread{Toast.makeText(this@ReaderActivity,message,Toast.LENGTH_LONG).show()}}
   @JavascriptInterface fun onLog(message:String){}
+  @JavascriptInterface fun performOcr(index:Int,dataUrl:String){
+   Thread{
+    val answer=runCatching{com.fidiboquote.koodo.reader.ai.AiService.recognizeImage(this@ReaderActivity,dataUrl)}.getOrElse{"OCR error: "+(it.message?:"request failed")}
+    val payload=JSONObject().put("event","ocr-result").put("index",index).put("text",answer).toString()
+    runOnUiThread{web.evaluateJavascript("document.dispatchEvent(new MessageEvent('message',{data:"+JSONObject.quote(payload)+"}))",null)}
+   }.start()
+  }
   @JavascriptInterface fun askAi(kind:String,text:String){
    Thread{
     val answer=runCatching{com.fidiboquote.koodo.reader.ai.AiService.complete(this@ReaderActivity,kind,text)}.getOrElse{"خطا: "+(it.message?:"درخواست ناموفق بود.")}
