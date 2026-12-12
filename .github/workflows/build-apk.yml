@@ -4,7 +4,11 @@ on:
     branches: [android-full-reader-core]
   workflow_dispatch:
 
-concurrency:\n  group: android-reader-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:
+concurrency:
+  group: android-reader-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
   build:
     runs-on: ubuntu-latest
     steps:
