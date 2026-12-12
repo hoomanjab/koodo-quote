@@ -6,16 +6,19 @@
 <style>
 :root{--bg:#f4efe5;--fg:#29251f;--muted:#756b5d;--line:#d8cebd}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--fg);font-family:serif}
-#bar{height:52px;display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--bg)}
-button,select{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:8px;padding:8px;font-size:14px}
+#bar{height:50px;display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid var(--line);background:var(--bg)}
+button,select{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:8px;padding:7px;font-size:13px;white-space:nowrap}
 #book-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
-#page-area{height:calc(100% - 104px);overflow:hidden;position:relative}
-#footer{height:52px;display:flex;align-items:center;gap:12px;padding:6px 12px;border-top:1px solid var(--line)}
-#progress{flex:1;accent-color:#8a6842}#status{font-size:12px;color:var(--muted);min-width:52px;text-align:center}
-#tools{position:absolute;z-index:5;inset-inline:8px;top:58px;display:flex;gap:6px;overflow:auto}
-#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+#page-area{height:calc(100% - 146px);overflow:hidden;position:relative}
+#footer{height:48px;display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--line)}
+#progress{flex:1;accent-color:#8a6842}#status{font-size:12px;color:var(--muted);min-width:38px;text-align:center}
+#tools{height:48px;display:flex;align-items:center;gap:5px;padding:4px 7px;overflow-x:auto;border-bottom:1px solid var(--line)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);padding:20px;text-align:center}
 body.dark{--bg:#202124;--fg:#e8e4dc;--muted:#b5afa4;--line:#45464a}
 #page-area iframe{border:0}
+#dialog{display:none;position:absolute;z-index:20;inset:52px 8px 54px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;box-shadow:0 8px 30px #0003}
+#dialog input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--fg)}
+#dialog .result{padding:12px 4px;border-bottom:1px solid var(--line);font-size:14px}
 </style>
 </head>
 <body>
@@ -23,19 +26,30 @@ body.dark{--bg:#202124;--fg:#e8e4dc;--muted:#b5afa4;--line:#45464a}
 <button onclick="previous()">‹</button><span id="book-title">در حال بارگذاری…</span><button onclick="next()">›</button>
 <button onclick="toggleTheme()">◐</button><button onclick="showToc()">فهرست</button>
 </header>
-<div id="tools">
+<nav id="tools">
 <button onclick="changeFont(-1)">A−</button><button onclick="changeFont(1)">A+</button>
-<button onclick="toggleMode()">صفحه / پیمایش</button><button onclick="saveSelection()">هایلایت</button>
-<button onclick="makeNote()">یادداشت</button>
-</div>
+<button onclick="settings()">تنظیمات</button><button onclick="searchBook()">جست‌وجو</button>
+<button onclick="saveSelection()">هایلایت</button><button onclick="makeNote()">یادداشت</button>
+<button onclick="bookmark()">نشانک</button><button onclick="showNotes()">یادداشت‌ها</button>
+<button onclick="sendQuote()">نقل‌قول</button><button onclick="speak()">بلندخوانی</button>
+</nav>
 <main id="page-area"><div id="loading">در حال آماده‌سازی کتاب…</div></main>
+<section id="dialog"></section>
 <footer id="footer"><button onclick="previous()">قبلی</button><input id="progress" type="range" min="0" max="1000" value="0" onchange="seek(this.value)"><span id="status">۰٪</span><button onclick="next()">بعدی</button></footer>
-<script src="pdfjs/pdf.min.js"></script>\n<script>if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc="pdfjs/pdf.worker.min.js"}</script>\n<script src="kookit.min.js"></script>
 <script>
-const params=new URLSearchParams(location.search), bookId=params.get('bookId'), format=(params.get('format')||'epub').toUpperCase();
+window.ReactNativeWebView={postMessage:function(message){try{AndroidReader.onLog(String(message))}catch(e){}}};
+</script>
+<script src="pdfjs/pdf.min.js"></script>
+<script>if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc="pdfjs/pdf.worker.min.js"}</script>
+<script src="kookit.min.js"></script>
+<script>
+const params=new URLSearchParams(location.search),bookId=params.get('bookId'),format=(params.get('format')||'epub').toUpperCase();
 document.getElementById('book-title').textContent=params.get('title')||'کتاب';
-let rendition=null, readerMode='single', fontScale=1, currentLocation={};
-function bridgeProgress(){if(!rendition)return;try{const p=rendition.getProgress()||{},loc=rendition.getPosition()||{};currentLocation=loc;let n=Number(p.progress??p.percentage??p.percent??0);if(n>1)n/=100;document.getElementById('progress').value=Math.max(0,Math.min(1000,n*1000));document.getElementById('status').textContent=Math.round(n*100)+'٪';AndroidReader.onProgress(JSON.stringify(loc),n)}catch(e){}}
+let rendition=null,readerMode='single',fontScale=1,lineHeight=1.85,margin=20,currentLocation={},dark=false;
+const dialog=document.getElementById('dialog');
+function bridgeProgress(){if(!rendition)return;try{const p=rendition.getProgress()||{},loc=rendition.getPosition()||{};currentLocation=loc;let n=Number(p.percentage??p.progress??p.percent??0);if(n>1)n/=100;document.getElementById('progress').value=Math.max(0,Math.min(1000,n*1000));document.getElementById('status').textContent=Math.round(n*100)+'٪';AndroidReader.onProgress(JSON.stringify(loc),n)}catch(e){}}
+function applyStyle(){if(!rendition)return;const bg=dark?'#202124':'#f4efe5',fg=dark?'#e8e4dc':'#29251f';rendition.setStyle('html,body{background:'+bg+'!important;color:'+fg+'!important} body{font-size:'+fontScale+'em!important;line-height:'+lineHeight+'!important;padding:'+margin+'px!important;direction:auto;text-align:start} img{max-width:100%;height:auto}');}
+async function restoreAnnotations(){try{const items=JSON.parse(AndroidReader.getAnnotations()||'[]').filter(x=>x.range);if(items.length)await rendition.renderHighlighters(items,()=>{});}catch(e){}}
 async function boot(){
  try{
   if(!window.Kookit)throw new Error('موتور کتاب‌خوان بارگذاری نشد');
@@ -47,19 +61,31 @@ async function boot(){
   await rendition.renderTo(document.getElementById('page-area'));
   document.getElementById('loading')?.remove();
   rendition.on('rendered',bridgeProgress);rendition.on('page-changed',bridgeProgress);rendition.on('scroll-text',bridgeProgress);
-  const saved=params.get('location');if(saved){try{const loc=JSON.parse(saved);if(loc)await rendition.goToChapterIndex(Number(loc.chapterDocIndex||0))}catch(e){}}
+  applyStyle();await restoreAnnotations();
+  const saved=params.get('location');if(saved){try{const loc=JSON.parse(saved);if(loc&&loc.chapterDocIndex!==undefined)await rendition.goToChapterDocIndex(Number(loc.chapterDocIndex))}catch(e){}}
   bridgeProgress();
- }catch(e){document.getElementById('loading').textContent='خطا: '+e.message;AndroidReader.onError(String(e.message||e))}
+ }catch(e){document.getElementById('loading').textContent='خطا در بازکردن کتاب: '+e.message;AndroidReader.onError(String(e.message||e))}
 }
 function next(){rendition?.next();setTimeout(bridgeProgress,250)}
 function previous(){rendition?.prev();setTimeout(bridgeProgress,250)}
-function seek(v){if(!rendition)return;let chapters=rendition.getChapter?.()||[];let idx=Math.floor((Number(v)/1000)*Math.max(0,chapters.length-1));rendition.goToChapterIndex(idx);setTimeout(bridgeProgress,300)}
-function showToc(){if(!rendition)return;const items=rendition.getChapter?.()||[];const labels=items.map((x,i)=>({label:x.label||x.title||('بخش '+(i+1)),i}));const chosen=prompt('شماره بخش (۱ تا '+labels.length+'):\n'+labels.map(x=>(x.i+1)+'. '+x.label).join('\n'));if(chosen){const n=Number(chosen)-1;if(n>=0&&n<labels.length)rendition.goToChapterIndex(n)}}
-function toggleTheme(){document.body.classList.toggle('dark');const dark=document.body.classList.contains('dark');document.documentElement.style.setProperty('--bg',dark?'#202124':'#f4efe5');document.documentElement.style.setProperty('--fg',dark?'#e8e4dc':'#29251f')}
-function changeFont(d){fontScale=Math.max(.7,Math.min(1.8,fontScale+d*.08));const frame=document.querySelector('#page-area iframe');if(frame?.contentDocument?.body)frame.contentDocument.body.style.fontSize=(100*fontScale)+'%'}
-function toggleMode(){readerMode=readerMode==='single'?'scroll':'single';AndroidReader.onError('برای تغییر حالت نمایش، کتاب را دوباره باز کنید.')}
-function saveSelection(){const s=window.getSelection()?.toString().trim();if(!s){AndroidReader.onError('ابتدا بخشی از متن را انتخاب کن.');return}AndroidReader.saveHighlight(s,JSON.stringify(currentLocation),0xffffd54f)}
-function makeNote(){const s=window.getSelection()?.toString().trim()||'';const note=prompt('یادداشت برای متن انتخاب‌شده:');if(note!==null)AndroidReader.saveNote(s,JSON.stringify(currentLocation),note)}
+function seek(v){rendition?.goToPercentage(Number(v)/1000);setTimeout(bridgeProgress,300)}
+function showToc(){if(!rendition)return;const items=rendition.getChapter?.()||[];dialog.innerHTML='<button onclick="closeDialog()">بستن</button><h3>فهرست مطالب</h3>'+items.map((x,i)=>'<div class="result" onclick="goChapter('+i+')">'+escapeHtml(x.label||x.title||('بخش '+(i+1)))+'</div>').join('');dialog.style.display='block'}
+function goChapter(i){rendition?.goToChapterIndex(i);closeDialog();setTimeout(bridgeProgress,250)}
+function toggleTheme(){dark=!dark;document.body.classList.toggle('dark',dark);applyStyle()}
+function changeFont(d){fontScale=Math.max(.75,Math.min(2,fontScale+d*.1));applyStyle()}
+function settings(){dialog.innerHTML='<button onclick="closeDialog()">بستن</button><h3>تنظیمات مطالعه</h3><p>اندازهٔ قلم</p><button onclick="changeFont(-1)">کوچک‌تر</button><button onclick="changeFont(1)">بزرگ‌تر</button><p>فاصلهٔ خطوط</p><button onclick="lineHeight=Math.max(1.2,lineHeight-.1);applyStyle()">−</button><span>'+lineHeight.toFixed(1)+'</span><button onclick="lineHeight=Math.min(2.8,lineHeight+.1);applyStyle()">+</button><p>حاشیهٔ صفحه</p><button onclick="margin=Math.max(4,margin-4);applyStyle()">−</button><span>'+margin+' px</span><button onclick="margin=Math.min(64,margin+4);applyStyle()">+</button><p>رنگ صفحه</p><button onclick="toggleTheme()">تغییر حالت روشن/تیره</button>';dialog.style.display='block'}
+function closeDialog(){dialog.style.display='none'}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function searchBook(){const q=prompt('عبارت مورد جست‌وجو در کتاب:');if(!q||!rendition)return;dialog.innerHTML='<button onclick="closeDialog()">بستن</button><p>در حال جست‌وجو…</p>';dialog.style.display='block';try{const results=await rendition.doSearch(q);dialog.innerHTML='<button onclick="closeDialog()">بستن</button><h3>نتایج جست‌وجو ('+results.length+')</h3>'+results.map((r,i)=>'<div class="result" onclick="openSearchResult('+i+')">'+escapeHtml(r.excerpt||'نتیجه')+'</div>').join('');window.lastSearchResults=results}catch(e){dialog.innerHTML='<button onclick="closeDialog()">بستن</button><p>جست‌وجو انجام نشد.</p>'}}
+function openSearchResult(i){const r=window.lastSearchResults?.[i];if(!r)return;try{const c=JSON.parse(r.cfi);rendition.goToChapterDocIndex(Number(c.chapterDocIndex));setTimeout(()=>rendition.highlightSearchNode(c.keyword,'background-color:rgba(255,210,0,.55);'),250);closeDialog()}catch(e){}}
+async function selectionRange(){try{return await rendition.getHighlightCoords()}catch(e){return null}}
+async function saveSelection(){const text=(document.querySelector('#page-area iframe')?.contentWindow?.getSelection()?.toString()||window.getSelection()?.toString()||'').trim();if(!text){AndroidReader.onError('ابتدا بخشی از متن را انتخاب کن.');return}const range=await selectionRange();if(!range){AndroidReader.onError('محدودهٔ انتخاب‌شده قابل ذخیره نیست.');return}AndroidReader.saveHighlight(text,JSON.stringify(currentLocation),JSON.stringify(range),0xffffd54f)}
+async function makeNote(){const text=(document.querySelector('#page-area iframe')?.contentWindow?.getSelection()?.toString()||'').trim();const range=await selectionRange();const note=prompt('یادداشت:');if(note!==null)AndroidReader.saveNote(text,JSON.stringify(currentLocation),range?JSON.stringify(range):'',note)}
+function bookmark(){AndroidReader.addBookmark(JSON.stringify(currentLocation))}
+function showNotes(){const items=JSON.parse(AndroidReader.getAnnotations()||'[]');dialog.innerHTML='<button onclick="closeDialog()">بستن</button><h3>یادداشت‌ها و نشانک‌ها</h3>'+items.map(x=>'<div class="result"><b>'+escapeHtml(x.type)+'</b><p>'+escapeHtml(x.text||x.notes||'نشانک')+'</p><button onclick="removeAnnotation('+Number(x.key)+')">حذف</button></div>').join('');dialog.style.display='block'}
+function removeAnnotation(id){AndroidReader.deleteAnnotation(id);showNotes()}
+function sendQuote(){const text=(document.querySelector('#page-area iframe')?.contentWindow?.getSelection()?.toString()||'').trim();if(!text){AndroidReader.onError('ابتدا متن نقل‌قول را انتخاب کن.');return}AndroidReader.openQuote(text)}
+function speak(){if(!('speechSynthesis'in window)){AndroidReader.onError('بلندخوانی سیستم در این دستگاه در دسترس نیست.');return}if(speechSynthesis.speaking){speechSynthesis.cancel();return}Promise.resolve(rendition.visibleText()).then(t=>{const u=new SpeechSynthesisUtterance(t);u.lang='fa-IR';u.rate=1;speechSynthesis.speak(u)})}
 boot();
 </script>
 </body></html>
