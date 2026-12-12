@@ -86,7 +86,7 @@ class LibraryActivity:AppCompatActivity(){
   super.onCreate(savedInstanceState);db=LibraryDatabase(this)
   window.statusBarColor=ink;window.navigationBarColor=ink
   window.decorView.systemUiVisibility=0
-  val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(ink);layoutDirection=View.LAYOUT_DIRECTION_RTL}
+  val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(ink);layoutDirection=View.LAYOUT_DIRECTION_LTR}
   val scroll=ScrollView(this).apply{clipToPadding=false;setPadding(dp(20),dp(16),dp(20),dp(28))}
   val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
   scroll.addView(content)
