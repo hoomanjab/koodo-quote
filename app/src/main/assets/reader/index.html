@@ -53,6 +53,7 @@ document.getElementById('book-title').textContent=params.get('title')||'کتاب
 let rendition=null,readerMode=localStorage.getItem('readerMode')||'single',orientation=localStorage.getItem('orientation')||'horizontal',fontScale=Number(localStorage.getItem('fontScale')||1),lineHeight=Number(localStorage.getItem('lineHeight')||1.85),margin=Number(localStorage.getItem('margin')||20),fontFamily=localStorage.getItem('fontFamily')||'serif',customFontCss='',currentLocation={},dark=localStorage.getItem('dark')==='true',ocrEnabled=localStorage.getItem('ocrEnabled')==='true';
 const dialog=document.getElementById('dialog');
 function bridgeProgress(){if(!rendition)return;try{const p=rendition.getProgress()||{},loc=rendition.getPosition()||{};currentLocation=loc;let n=Number(p.percentage??p.progress??p.percent??0);if(n>1)n/=100;document.getElementById('progress').value=Math.max(0,Math.min(1000,n*1000));document.getElementById('status').textContent=Math.round(n*100)+'٪';AndroidReader.onProgress(JSON.stringify(loc),n)}catch(e){}}
+function restoreFont(){try{const family=fontFamily.replace(/'/g,'');const font=JSON.parse(AndroidReader.getFonts()||'[]').find(x=>x.family===family);if(font)customFontCss="@font-face{font-family:'"+font.family+"';src:url('"+font.url+"')}"}catch(e){}}
 function persistSettings(){localStorage.setItem('fontScale',fontScale);localStorage.setItem('lineHeight',lineHeight);localStorage.setItem('margin',margin);localStorage.setItem('fontFamily',fontFamily);localStorage.setItem('dark',dark);localStorage.setItem('readerMode',readerMode);localStorage.setItem('orientation',orientation);localStorage.setItem('ocrEnabled',ocrEnabled)}
 function applyStyle(){if(!rendition)return;const bg=dark?'#202124':'#f4efe5',fg=dark?'#e8e4dc':'#29251f';rendition.setStyle(customFontCss+' html,body{background:'+bg+'!important;color:'+fg+'!important} body{font-family:'+fontFamily+'!important;font-size:'+fontScale+'em!important;line-height:'+lineHeight+'!important;padding:'+margin+'px!important;direction:auto;text-align:start} img{max-width:100%;height:auto}');persistSettings();}
 async function restoreAnnotations(){try{const items=JSON.parse(AndroidReader.getAnnotations()||'[]').filter(x=>x.range);if(items.length)await rendition.renderHighlighters(items,()=>{});}catch(e){}}
@@ -67,7 +68,7 @@ async function boot(){
   await rendition.renderTo(document.getElementById('page-area'));
   document.getElementById('loading')?.remove();
   rendition.on('rendered',bridgeProgress);rendition.on('page-changed',bridgeProgress);rendition.on('scroll-text',bridgeProgress);
-  applyStyle();await restoreAnnotations();
+  document.body.classList.toggle("dark",dark);restoreFont();applyStyle();await restoreAnnotations();
   const saved=params.get('location');if(saved){try{const loc=JSON.parse(saved);if(loc&&loc.chapterDocIndex!==undefined)await rendition.goToChapterDocIndex(Number(loc.chapterDocIndex))}catch(e){}}
   bridgeProgress();
  }catch(e){document.getElementById('loading').textContent='خطا در بازکردن کتاب: '+e.message;AndroidReader.onError(String(e.message||e))}
