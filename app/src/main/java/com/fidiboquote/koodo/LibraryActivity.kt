@@ -63,7 +63,7 @@ class LibraryActivity:AppCompatActivity(){
  private fun renderBooks(){
   if(!::list.isInitialized)return
   list.removeAllViews()
-  db.books(if(::search.isInitialized)search.text.toString()else"",sortMode).forEach{book->
+  db.books(if(::search.isInitialized)search.text.toString() else "",sortMode).forEach{book->
    val row=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,16,12,16);setBackgroundResource(android.R.drawable.list_selector_background)}
    row.addView(TextView(this).apply{text=book.title;textSize=18f})
    row.addView(TextView(this).apply{text=listOf(book.author,book.format.name,"${(book.progress*100).toInt()}%").filter{it.isNotBlank()}.joinToString(" · ");textSize=12f})
