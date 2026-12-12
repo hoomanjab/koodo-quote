@@ -75,6 +75,7 @@ jobs:
           cp /tmp/pdfjs/node_modules/pdfjs-dist/build/pdf.worker.mjs app/src/main/assets/reader/pdfjs/
           cp /tmp/pdfjs/node_modules/pdfjs-dist/web/pdf_viewer.css app/src/main/assets/reader/pdfjs/text_layer_builder.css
           cp /tmp/pdfjs/node_modules/pdfjs-dist/web/pdf_viewer.css app/src/main/assets/reader/pdfjs/annotation_layer_builder.css
+          cp /tmp/pdfjs/node_modules/pdfjs-dist/LICENSE app/src/main/assets/reader/pdfjs/PDFJS-LICENSE.txt
           cd ..
           rm -rf kookit-src
 
