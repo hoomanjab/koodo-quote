@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.*
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.webkit.WebViewAssetLoader
@@ -23,11 +25,14 @@ class ReaderActivity:AppCompatActivity() {
  private var bookId:Long=-1
  private var bookFile:File?=null
  private var readingStartedAt:Long=0
+ private var tts:TextToSpeech?=null
+ private var ttsReady=false
 
  @SuppressLint("SetJavaScriptEnabled")
  override fun onCreate(savedInstanceState:Bundle?) {
   super.onCreate(savedInstanceState)
   db=LibraryDatabase(this)
+  tts=TextToSpeech(this){status->ttsReady=status==TextToSpeech.SUCCESS;if(ttsReady)tts?.language=Locale("fa","IR")}
   assetLoader=WebViewAssetLoader.Builder().addPathHandler("/assets/",WebViewAssetLoader.AssetsPathHandler(this)).build()
   bookId=intent.getLongExtra("book_id",-1)
   val book=db.books().firstOrNull{it.id==bookId} ?: run { finish();return }
@@ -69,6 +74,9 @@ class ReaderActivity:AppCompatActivity() {
   @JavascriptInterface fun onProgress(location:String,fraction:Float){runOnUiThread{db.saveProgress(bookId,location,fraction,System.currentTimeMillis())}}
   @JavascriptInterface fun onError(message:String){runOnUiThread{Toast.makeText(this@ReaderActivity,message,Toast.LENGTH_LONG).show()}}
   @JavascriptInterface fun onLog(message:String){}
+  @JavascriptInterface fun speak(text:String){runOnUiThread{if(ttsReady)tts?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"reader-tts")else onError("موتور گفتار سیستم آماده نیست.")}}
+  @JavascriptInterface fun stopSpeaking(){runOnUiThread{tts?.stop()}}
+
   @JavascriptInterface fun performOcr(index:Int,dataUrl:String){
    Thread{
     val answer=runCatching{com.fidiboquote.koodo.reader.ai.AiService.recognizeImage(this@ReaderActivity,dataUrl)}.getOrElse{"OCR error: "+(it.message?:"request failed")}
@@ -122,6 +130,7 @@ class ReaderActivity:AppCompatActivity() {
  }
  override fun onResume(){super.onResume();readingStartedAt=System.currentTimeMillis()}
  override fun onPause(){if(readingStartedAt>0){val seconds=(System.currentTimeMillis()-readingStartedAt)/1000;db.recordReadingSession(bookId,seconds,System.currentTimeMillis());readingStartedAt=0};super.onPause()}
+ override fun onDestroy(){tts?.stop();tts?.shutdown();super.onDestroy()}
  @Suppress("DEPRECATION")
  override fun onBackPressed(){if(::web.isInitialized&&web.canGoBack())web.goBack()else super.onBackPressed()}
 }
