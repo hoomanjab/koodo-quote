@@ -28,6 +28,19 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Validate reader JavaScript
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("app/src/main/assets/reader/index.html").read_text()
+          scripts = re.findall(r"<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>", html, re.S)
+          for index, script in enumerate(scripts):
+              Path(f"/tmp/reader-inline-{index}.js").write_text(script)
+          PY
+          for file in /tmp/reader-inline-*.js; do node --check "$file"; done
+          node --check app/src/main/assets/reader/pdfjs-loader.js
+
       - name: Build Kookit mobile bundle
         run: |
           corepack prepare yarn@1.22.22 --activate
