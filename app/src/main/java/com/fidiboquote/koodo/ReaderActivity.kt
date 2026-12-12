@@ -3,6 +3,10 @@ package com.fidiboquote.koodo
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.*
@@ -78,9 +82,26 @@ class ReaderActivity:AppCompatActivity() {
   @JavascriptInterface fun stopSpeaking(){runOnUiThread{tts?.stop()}}
   @JavascriptInterface fun isSpeaking():Boolean=tts?.isSpeaking?:false
 
+  private fun renderPdfPageDataUrl(index:Int):String{
+   val file=bookFile?:error("PDF file is unavailable")
+   val descriptor=ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY)
+   PdfRenderer(descriptor).use{renderer->
+    require(index in 0 until renderer.pageCount){"Invalid PDF page index"}
+    val page=renderer.openPage(index)
+    val bitmap=Bitmap.createBitmap(page.width*2,page.height*2,Bitmap.Config.ARGB_8888)
+    page.render(bitmap,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+    page.close()
+    val bytes=ByteArrayOutputStream().use{out->bitmap.compress(Bitmap.CompressFormat.PNG,100,out);out.toByteArray()}
+    bitmap.recycle()
+    return "data:image/png;base64,"+Base64.encodeToString(bytes,Base64.NO_WRAP)
+   }
+  }
   @JavascriptInterface fun performOcr(index:Int,dataUrl:String){
    Thread{
-    val answer=runCatching{com.fidiboquote.koodo.reader.ai.AiService.recognizeImage(this@ReaderActivity,dataUrl)}.getOrElse{"OCR error: "+(it.message?:"request failed")}
+    val answer=runCatching{
+     val image=if(dataUrl.isBlank())renderPdfPageDataUrl(index)else dataUrl
+     com.fidiboquote.koodo.reader.ai.AiService.recognizeImage(this@ReaderActivity,image)
+    }.getOrElse{"OCR error: "+(it.message?:"request failed")}
     val payload=JSONObject().put("event","ocr-result").put("index",index).put("text",answer).toString()
     runOnUiThread{web.evaluateJavascript("document.dispatchEvent(new MessageEvent('message',{data:"+JSONObject.quote(payload)+"}))",null)}
    }.start()
