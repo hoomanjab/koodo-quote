@@ -88,7 +88,8 @@ class ReaderActivity:AppCompatActivity() {
    PdfRenderer(descriptor).use{renderer->
     require(index in 0 until renderer.pageCount){"Invalid PDF page index"}
     val page=renderer.openPage(index)
-    val bitmap=Bitmap.createBitmap(page.width*2,page.height*2,Bitmap.Config.ARGB_8888)
+    val scale=minOf(2f,2000f/maxOf(page.width,page.height).toFloat())
+    val bitmap=Bitmap.createBitmap((page.width*scale).toInt().coerceAtLeast(1),(page.height*scale).toInt().coerceAtLeast(1),Bitmap.Config.ARGB_8888)
     page.render(bitmap,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
     page.close()
     val bytes=ByteArrayOutputStream().use{out->bitmap.compress(Bitmap.CompressFormat.PNG,100,out);out.toByteArray()}
