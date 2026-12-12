@@ -30,7 +30,7 @@ body.dark{--bg:#202124;--fg:#e8e4dc;--muted:#b5afa4;--line:#45464a}
 </div>
 <main id="page-area"><div id="loading">در حال آماده‌سازی کتاب…</div></main>
 <footer id="footer"><button onclick="previous()">قبلی</button><input id="progress" type="range" min="0" max="1000" value="0" onchange="seek(this.value)"><span id="status">۰٪</span><button onclick="next()">بعدی</button></footer>
-<script src="kookit.min.js"></script>
+<script src="pdfjs/pdf.min.js"></script>\n<script>if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc="pdfjs/pdf.worker.min.js"}</script>\n<script src="kookit.min.js"></script>
 <script>
 const params=new URLSearchParams(location.search), bookId=params.get('bookId'), format=(params.get('format')||'epub').toUpperCase();
 document.getElementById('book-title').textContent=params.get('title')||'کتاب';
