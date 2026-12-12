@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.webkit.*
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.webkit.WebViewAssetLoader
 import com.fidiboquote.koodo.reader.data.LibraryDatabase
 import com.fidiboquote.koodo.reader.model.AnnotationType
 import com.fidiboquote.koodo.reader.model.BookAnnotation
@@ -18,6 +19,7 @@ import java.io.File
 class ReaderActivity:AppCompatActivity() {
  private lateinit var web:WebView
  private lateinit var db:LibraryDatabase
+ private lateinit var assetLoader:WebViewAssetLoader
  private var bookId:Long=-1
  private var bookFile:File?=null
  private var readingStartedAt:Long=0
@@ -59,7 +61,7 @@ class ReaderActivity:AppCompatActivity() {
    }
   }
   setContentView(web)
-  web.loadUrl("file:///android_asset/reader/index.html?bookId=$bookId&format=${Uri.encode(book.format.extension)}&title=${Uri.encode(book.title)}&location=${Uri.encode(book.currentLocation)}")
+  web.loadUrl("https://appassets.androidplatform.net/assets/reader/index.html?bookId=$bookId&format=${Uri.encode(book.format.extension)}&title=${Uri.encode(book.title)}&location=${Uri.encode(book.currentLocation)}")
  }
  inner class ReaderBridge {
   @JavascriptInterface fun onProgress(location:String,fraction:Float){runOnUiThread{db.saveProgress(bookId,location,fraction,System.currentTimeMillis())}}
