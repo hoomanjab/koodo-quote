@@ -33,6 +33,9 @@ class ReaderActivity:AppCompatActivity() {
  private var bookAuthor=""
  private var bookFileName=""
  private var readingStartedAt:Long=0
+ @Volatile private var latestProgressLocation:String=""
+ @Volatile private var latestProgressFraction:Float=0f
+ @Volatile private var lastProgressPersistAt:Long=0L
  private var tts:TextToSpeech?=null
  private var ttsReady=false
  private val fontPicker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
@@ -55,8 +58,10 @@ class ReaderActivity:AppCompatActivity() {
   bookAuthor=book.author
   if(bookFile?.isFile!=true){Toast.makeText(this,"Book file not found",Toast.LENGTH_LONG).show();finish();return}
   web=WebView(this).apply {
-   settings.javaScriptEnabled=true;settings.domStorageEnabled=true;settings.allowFileAccess=true
-   settings.allowContentAccess=false;settings.allowFileAccessFromFileURLs=true;settings.allowUniversalAccessFromFileURLs=true
+   settings.javaScriptEnabled=true;settings.domStorageEnabled=true
+   settings.allowFileAccess=false;settings.allowContentAccess=false
+   settings.javaScriptCanOpenWindowsAutomatically=false;settings.setSupportMultipleWindows(false)
+   settings.mixedContentMode=WebSettings.MIXED_CONTENT_NEVER_ALLOW
    settings.setSupportZoom(false);addJavascriptInterface(ReaderBridge(),"AndroidReader")
    webViewClient=object:WebViewClient(){
     override fun shouldInterceptRequest(view:WebView?,request:WebResourceRequest?):WebResourceResponse?{
@@ -87,7 +92,12 @@ class ReaderActivity:AppCompatActivity() {
   web.loadUrl("https://appassets.androidplatform.net/assets/reader/index.html?bookId=$bookId&format=${Uri.encode(book.format.extension)}&title=${Uri.encode(book.title)}&location=${Uri.encode(book.currentLocation)}")
  }
  inner class ReaderBridge {
-  @JavascriptInterface fun onProgress(location:String,fraction:Float){runOnUiThread{db.saveProgress(bookId,location,fraction,System.currentTimeMillis())}}
+  @JavascriptInterface fun onProgress(location:String,fraction:Float){
+   latestProgressLocation=location
+   latestProgressFraction=if(fraction.isFinite())fraction.coerceIn(0f,1f)else 0f
+   val now=System.currentTimeMillis()
+   if(now-lastProgressPersistAt>=1000L){lastProgressPersistAt=now;db.saveProgress(bookId,latestProgressLocation,latestProgressFraction,now)}
+  }
   @JavascriptInterface fun onError(message:String){runOnUiThread{Toast.makeText(this@ReaderActivity,message,Toast.LENGTH_LONG).show()}}
   @JavascriptInterface fun onLog(message:String){}
   @JavascriptInterface fun speak(text:String){runOnUiThread{if(ttsReady)tts?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"reader-tts")else onError("System speech engine is not ready.")}}
@@ -96,7 +106,7 @@ class ReaderActivity:AppCompatActivity() {
 
   private fun renderPdfPageDataUrl(index:Int):String{
    val file=bookFile?:error("PDF file is unavailable")
-   val descriptor=ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY)
+   ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY).use{descriptor->
    PdfRenderer(descriptor).use{renderer->
     require(index in 0 until renderer.pageCount){"Invalid PDF page index"}
     val page=renderer.openPage(index)
@@ -107,6 +117,7 @@ class ReaderActivity:AppCompatActivity() {
     val bytes=ByteArrayOutputStream().use{out->bitmap.compress(Bitmap.CompressFormat.PNG,100,out);out.toByteArray()}
     bitmap.recycle()
     return "data:image/png;base64,"+Base64.encodeToString(bytes,Base64.NO_WRAP)
+   }
    }
   }
   @JavascriptInterface fun performOcr(index:Int,dataUrl:String){
@@ -166,8 +177,16 @@ class ReaderActivity:AppCompatActivity() {
   }
  }
  override fun onResume(){super.onResume();readingStartedAt=System.currentTimeMillis()}
- override fun onPause(){if(readingStartedAt>0){val seconds=(System.currentTimeMillis()-readingStartedAt)/1000;db.recordReadingSession(bookId,seconds,System.currentTimeMillis());readingStartedAt=0};super.onPause()}
- override fun onDestroy(){tts?.stop();tts?.shutdown();super.onDestroy()}
+ override fun onPause(){
+  val now=System.currentTimeMillis()
+  if(latestProgressLocation.isNotBlank())db.saveProgress(bookId,latestProgressLocation,latestProgressFraction,now)
+  if(readingStartedAt>0){val seconds=(now-readingStartedAt)/1000;db.recordReadingSession(bookId,seconds,now);readingStartedAt=0}
+  super.onPause()
+ }
+ override fun onDestroy(){
+  if(::web.isInitialized){web.stopLoading();web.removeJavascriptInterface("AndroidReader");web.destroy()}
+  tts?.stop();tts?.shutdown();db.close();super.onDestroy()
+ }
  @Suppress("DEPRECATION")
  override fun onBackPressed(){if(::web.isInitialized&&web.canGoBack())web.goBack()else super.onBackPressed()}
 }
