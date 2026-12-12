@@ -35,7 +35,7 @@ class BookImportManager(private val context:Context,private val db:LibraryDataba
    val entry=opfPath?.let{zip.getEntry(it)} ?: return@use null
    val m=Xml.newPullParser();zip.getInputStream(entry).use{m.setInput(it,"UTF-8")}
    var title=file.nameWithoutExtension;var author="";e=m.eventType
-   while(e!=XmlPullParser.END_DOCUMENT){if(e==XmlPullParser.START_TAG&&(m.name=="dc:title"||m.name=="dc:creator")){val tag=m.name;val value=m.nextText().trim();if(tag=="dc:title"&&value.isNotEmpty())title=value;if(tag=="dc:creator"&&value.isNotEmpty())author=value}else e=m.next()}
+   while(e!=XmlPullParser.END_DOCUMENT){if(e==XmlPullParser.START_TAG&&(m.name=="dc:title"||m.name=="dc:creator")){val tag=m.name;val value=m.nextText().trim();if(tag=="dc:title"&&value.isNotEmpty())title=value;if(tag=="dc:creator"&&value.isNotEmpty())author=value;e=m.eventType}else e=m.next()}
    title to author
   }
  }.getOrNull() ?: (file.nameWithoutExtension to "")
