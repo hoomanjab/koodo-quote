@@ -96,7 +96,7 @@ function removeAnnotation(id){AndroidReader.deleteAnnotation(id);showNotes()}
 function sendQuote(){const text=(document.querySelector('#page-area iframe')?.contentWindow?.getSelection()?.toString()||'').trim();if(!text){AndroidReader.onError('ابتدا متن نقل‌قول را انتخاب کن.');return}AndroidReader.openQuote(text)}
 function askSelectedAi(kind){let text=(document.querySelector('#page-area iframe')?.contentWindow?.getSelection()?.toString()||'').trim();if(kind==='chat'&&!text)text=prompt('چه چیزی دربارهٔ کتاب می‌خواهی بپرسی؟')||'';if(!text){AndroidReader.onError('ابتدا متن را انتخاب کن.');return}dialog.innerHTML='<p>در حال دریافت پاسخ…</p>';dialog.style.display='block';AndroidReader.askAi(kind,text)}
 window.receiveAiResult=function(result){dialog.innerHTML='<button onclick="closeDialog()">بستن</button><h3>پاسخ دستیار</h3><div class="result" style="white-space:pre-wrap;line-height:1.8">'+escapeHtml(result)+'</div>'};
-function speak(){if(!('speechSynthesis'in window)){AndroidReader.onError('بلندخوانی سیستم در این دستگاه در دسترس نیست.');return}if(speechSynthesis.speaking){speechSynthesis.cancel();return}Promise.resolve(rendition.visibleText()).then(t=>{const u=new SpeechSynthesisUtterance(t);u.lang='fa-IR';u.rate=1;speechSynthesis.speak(u)})}
+function speak(){if(!rendition)return;if(AndroidReader.isSpeaking()){AndroidReader.stopSpeaking();return}Promise.resolve(rendition.visibleText()).then(text=>{if(text)AndroidReader.speak(text)}).catch(e=>AndroidReader.onError('متن این صفحه برای بلندخوانی آماده نیست.'))}
 window.addEventListener("kookit-ready",boot,{once:true});
 </script>
 </body></html>
