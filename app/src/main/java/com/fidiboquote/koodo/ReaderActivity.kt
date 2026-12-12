@@ -28,6 +28,8 @@ class ReaderActivity:AppCompatActivity() {
  private lateinit var assetLoader:WebViewAssetLoader
  private var bookId:Long=-1
  private var bookFile:File?=null
+ private var bookTitle=""
+ private var bookAuthor=""
  private var readingStartedAt:Long=0
  private var tts:TextToSpeech?=null
  private var ttsReady=false
@@ -41,6 +43,8 @@ class ReaderActivity:AppCompatActivity() {
   bookId=intent.getLongExtra("book_id",-1)
   val book=db.books().firstOrNull{it.id==bookId} ?: run { finish();return }
   bookFile=File(book.localPath)
+  bookTitle=book.title
+  bookAuthor=book.author
   if(bookFile?.isFile!=true){Toast.makeText(this,"فایل کتاب پیدا نشد",Toast.LENGTH_LONG).show();finish();return}
   web=WebView(this).apply {
    settings.javaScriptEnabled=true;settings.domStorageEnabled=true;settings.allowFileAccess=true
@@ -146,6 +150,7 @@ class ReaderActivity:AppCompatActivity() {
     val intent=Intent(this@ReaderActivity,MainActivity::class.java).apply{
      action=Intent.ACTION_PROCESS_TEXT;type="text/plain"
      putExtra(Intent.EXTRA_PROCESS_TEXT,text);putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY,false)
+     putExtra("book_title",bookTitle);putExtra("book_author",bookAuthor)
     }
     startActivity(intent)
    }
