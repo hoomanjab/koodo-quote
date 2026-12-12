@@ -39,6 +39,7 @@ class LibraryActivity:AppCompatActivity(){
   actions.addView(Button(this).apply{text="نقل‌قول‌ساز";setOnClickListener{startActivity(Intent(this@LibraryActivity,MainActivity::class.java))}},LinearLayout.LayoutParams(0,-2,1f))
   root.addView(actions)
   root.addView(Button(this).apply{text="مجموعه‌ها";setOnClickListener{showCollections()}})
+  root.addView(Button(this).apply{text="آمار مطالعه";setOnClickListener{showStats()}})
   root.addView(Button(this).apply{text="تنظیم هوش مصنوعی";setOnClickListener{AiSettingsDialog.show(this@LibraryActivity)}})
   root.addView(Button(this).apply{text="افزودن فونت TTF / OTF";setOnClickListener{fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))}})
   root.addView(Button(this).apply{text="پشتیبان‌گیری و بازیابی";setOnClickListener{
@@ -67,6 +68,13 @@ class LibraryActivity:AppCompatActivity(){
    }
    list.addView(row);list.addView(View(this).apply{setBackgroundColor(0x22000000);layoutParams=LinearLayout.LayoutParams(-1,1)})
   }
+ }
+ private fun showStats(){
+  val stats=db.readingStats()
+  val minutes=stats.totalSeconds/60
+  val hours=minutes/60
+  val text="زمان مطالعه: ${hours} ساعت و ${minutes%60} دقیقه\\nجلسه‌های مطالعه: ${stats.sessions}\\nکتاب‌های خوانده‌شده: ${stats.completedBooks} از ${stats.totalBooks}"
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("آمار مطالعه").setMessage(text).setPositiveButton("باشه",null).show()
  }
  private fun showCollections(){
   val items=db.collections();val labels=items.map{it.name}.toMutableList();labels.add(0,"+ ساخت مجموعهٔ جدید")
