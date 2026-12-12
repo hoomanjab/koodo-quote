@@ -29,6 +29,7 @@ class LibraryActivity:AppCompatActivity(){
   actions.addView(Button(this).apply{text="نقل‌قول‌ساز";setOnClickListener{startActivity(Intent(this@LibraryActivity,MainActivity::class.java))}},LinearLayout.LayoutParams(0,-2,1f))
   root.addView(actions)
   root.addView(Button(this).apply{text="مجموعه‌ها";setOnClickListener{showCollections()}})
+  root.addView(Button(this).apply{text="تنظیم هوش مصنوعی";setOnClickListener{AiSettingsDialog.show(this@LibraryActivity)}})
   search=EditText(this).apply{hint="جست‌وجوی عنوان یا نویسنده";addTextChangedListener(SimpleTextWatcher{renderBooks()})}
   root.addView(search)
   val scroll=ScrollView(this);list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};scroll.addView(list)
