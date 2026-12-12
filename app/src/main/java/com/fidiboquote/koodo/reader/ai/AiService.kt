@@ -54,7 +54,7 @@ object AiService {
    requestMethod="POST";connectTimeout=30000;readTimeout=120000;doOutput=true
    setRequestProperty("Authorization","Bearer $key");setRequestProperty("Content-Type","application/json")
   }
-  try{
+  return try{
    connection.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
    val status=connection.responseCode
    val response=(if(status in 200..299)connection.inputStream else connection.errorStream).bufferedReader().use{it.readText()}
