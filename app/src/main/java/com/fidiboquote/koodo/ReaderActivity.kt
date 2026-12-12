@@ -55,7 +55,7 @@ class ReaderActivity:AppCompatActivity() {
       val font=File(filesDir,"fonts/$name")
       if(font.isFile){
        val mime=if(font.extension.equals("otf",true))"font/otf" else "font/ttf"
-       return WebResourceResponse(mime,"UTF-8",200,"OK",mapOf("Access-Control-Allow-Origin" to "*","Cache-Control" to "no-store"),font.inputStream())
+       return WebResourceResponse(mime,null,200,"OK",mapOf("Access-Control-Allow-Origin" to "*","Cache-Control" to "no-store"),font.inputStream())
       }
      }
      if(url.host=="reader.local"&&url.path=="/book/$bookId"){
