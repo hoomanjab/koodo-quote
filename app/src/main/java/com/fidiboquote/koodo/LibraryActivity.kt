@@ -1,6 +1,5 @@
 package com.fidiboquote.koodo
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -10,50 +9,65 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.fidiboquote.koodo.reader.data.LibraryDatabase
 import com.fidiboquote.koodo.reader.importer.BookImportManager
-import com.fidiboquote.koodo.reader.model.Book
 import com.fidiboquote.koodo.reader.ui.SimpleTextWatcher
 
-class LibraryActivity : AppCompatActivity() {
- private lateinit var db: LibraryDatabase
- private lateinit var list: LinearLayout
- private lateinit var search: EditText
- private val importer by lazy { BookImportManager(this, db) }
- private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-  uris.orEmpty().forEach { uri -> runCatching { importer.import(uri) }.onFailure { Toast.makeText(this,it.message ?: "Import failed",Toast.LENGTH_LONG).show() } }
+class LibraryActivity:AppCompatActivity(){
+ private lateinit var db:LibraryDatabase
+ private lateinit var list:LinearLayout
+ private lateinit var search:EditText
+ private val importer by lazy{BookImportManager(this,db)}
+ private val picker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
+  uris.orEmpty().forEach{uri->runCatching{importer.import(uri)}.onFailure{Toast.makeText(this,it.message?:"Import failed",Toast.LENGTH_LONG).show()}}
   renderBooks()
  }
- override fun onCreate(savedInstanceState:Bundle?) {
-  super.onCreate(savedInstanceState)
-  db=LibraryDatabase(this)
-  val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24);layoutDirection=View.LAYOUT_DIRECTION_RTL }
-  val title=TextView(this).apply { text="کتابخانه";textSize=26f;gravity=Gravity.CENTER_VERTICAL;setPadding(0,0,0,18) }
-  root.addView(title)
-  val actions=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
-  actions.addView(Button(this).apply { text="افزودن کتاب";setOnClickListener { picker.launch(arrayOf("*/*")) } },LinearLayout.LayoutParams(0,-2,1f))
-  actions.addView(Button(this).apply { text="ساخت نقل‌قول";setOnClickListener { startActivity(Intent(this@LibraryActivity,MainActivity::class.java)) } },LinearLayout.LayoutParams(0,-2,1f))
+ override fun onCreate(savedInstanceState:Bundle?){
+  super.onCreate(savedInstanceState);db=LibraryDatabase(this)
+  val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24);layoutDirection=View.LAYOUT_DIRECTION_RTL}
+  root.addView(TextView(this).apply{text="کتابخانه";textSize=26f;gravity=Gravity.CENTER_VERTICAL;setPadding(0,0,0,14)})
+  val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+  actions.addView(Button(this).apply{text="افزودن کتاب";setOnClickListener{picker.launch(arrayOf("*/*"))}},LinearLayout.LayoutParams(0,-2,1f))
+  actions.addView(Button(this).apply{text="نقل‌قول‌ساز";setOnClickListener{startActivity(Intent(this@LibraryActivity,MainActivity::class.java))}},LinearLayout.LayoutParams(0,-2,1f))
   root.addView(actions)
-  search=EditText(this).apply { hint="جست‌وجوی عنوان یا نویسنده";addTextChangedListener(SimpleTextWatcher { renderBooks() }) }
+  root.addView(Button(this).apply{text="مجموعه‌ها";setOnClickListener{showCollections()}})
+  search=EditText(this).apply{hint="جست‌وجوی عنوان یا نویسنده";addTextChangedListener(SimpleTextWatcher{renderBooks()})}
   root.addView(search)
-  val scroll=ScrollView(this)
-  list=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
-  scroll.addView(list)
-  root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
-  setContentView(root)
-  renderBooks()
+  val scroll=ScrollView(this);list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};scroll.addView(list)
+  root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f));setContentView(root);renderBooks()
  }
- private fun renderBooks() {
-  if(!::list.isInitialized) return
+ private fun renderBooks(){
+  if(!::list.isInitialized)return
   list.removeAllViews()
-  db.books(if(::search.isInitialized) search.text.toString() else "").forEach { book ->
-   val row=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(12,16,12,16);setBackgroundResource(android.R.drawable.list_selector_background) }
-   row.addView(TextView(this).apply { text=book.title;textSize=18f })
-   row.addView(TextView(this).apply { text=listOf(book.author,book.format.name, "${(book.progress*100).toInt()}%").filter{it.isNotBlank()}.joinToString(" · ");textSize=12f })
-   row.setOnClickListener { startActivity(Intent(this,ReaderActivity::class.java).putExtra("book_id",book.id)) }
-   row.setOnLongClickListener { androidx.appcompat.app.AlertDialog.Builder(this).setTitle(book.title).setItems(arrayOf("حذف از کتابخانه","علامت‌گذاری به‌عنوان خوانده‌شده")) { _,which ->
-    if(which==0) { db.deleteBook(book.id);renderBooks() } else { db.saveProgress(book.id,"",1f,System.currentTimeMillis());renderBooks() }
-   }.show();true }
-   list.addView(row)
-   list.addView(View(this).apply { setBackgroundColor(0x22000000);layoutParams=LinearLayout.LayoutParams(-1,1) })
+  db.books(if(::search.isInitialized)search.text.toString()else"").forEach{book->
+   val row=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,16,12,16);setBackgroundResource(android.R.drawable.list_selector_background)}
+   row.addView(TextView(this).apply{text=book.title;textSize=18f})
+   row.addView(TextView(this).apply{text=listOf(book.author,book.format.name,"${(book.progress*100).toInt()}%").filter{it.isNotBlank()}.joinToString(" · ");textSize=12f})
+   row.setOnClickListener{startActivity(Intent(this,ReaderActivity::class.java).putExtra("book_id",book.id))}
+   row.setOnLongClickListener{
+    androidx.appcompat.app.AlertDialog.Builder(this).setTitle(book.title)
+     .setItems(arrayOf("حذف از کتابخانه","علامت‌گذاری به‌عنوان خوانده‌شده","افزودن به مجموعه")){_,which->
+      when(which){0->{db.deleteBook(book.id);renderBooks()};1->{db.saveProgress(book.id,"",1f,System.currentTimeMillis());renderBooks()};2->assignBookToCollection(book.id)}
+     }.show();true
+   }
+   list.addView(row);list.addView(View(this).apply{setBackgroundColor(0x22000000);layoutParams=LinearLayout.LayoutParams(-1,1)})
   }
+ }
+ private fun showCollections(){
+  val items=db.collections();val labels=items.map{it.name}.toMutableList();labels.add(0,"+ ساخت مجموعهٔ جدید")
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("مجموعه‌های کتابخانه").setItems(labels.toTypedArray()){_,which->
+   if(which==0){
+    val input=EditText(this).apply{hint="نام مجموعه"}
+    androidx.appcompat.app.AlertDialog.Builder(this).setTitle("مجموعهٔ تازه").setView(input).setPositiveButton("ساخت"){_,_->val name=input.text.toString().trim();if(name.isNotEmpty()){db.createCollection(name);showCollections()}}.setNegativeButton("لغو",null).show()
+   }else{
+    val collection=items[which-1];val titles=db.booksInCollection(collection.id).joinToString("\n"){it.title}
+    androidx.appcompat.app.AlertDialog.Builder(this).setTitle(collection.name).setMessage(titles.ifBlank{"این مجموعه هنوز کتابی ندارد."}).setPositiveButton("باشه",null).show()
+   }
+  }.setNegativeButton("بستن",null).show()
+ }
+ private fun assignBookToCollection(bookId:Long){
+  val items=db.collections()
+  if(items.isEmpty()){Toast.makeText(this,"ابتدا یک مجموعه بساز.",Toast.LENGTH_SHORT).show();showCollections();return}
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("افزودن کتاب به مجموعه").setItems(items.map{it.name}.toTypedArray()){_,which->
+   db.addBookToCollection(items[which].id,bookId);Toast.makeText(this,"به مجموعه اضافه شد",Toast.LENGTH_SHORT).show()
+  }.show()
  }
 }
