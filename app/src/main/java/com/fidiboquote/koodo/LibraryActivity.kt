@@ -11,6 +11,8 @@ import com.fidiboquote.koodo.reader.data.LibraryDatabase
 import com.fidiboquote.koodo.reader.importer.BookImportManager
 import com.fidiboquote.koodo.reader.net.OpdsClient
 import com.fidiboquote.koodo.reader.net.WebDavSync
+import com.fidiboquote.koodo.reader.data.AnnotationExportManager
+import com.fidiboquote.koodo.reader.security.PinLockManager
 import com.fidiboquote.koodo.reader.ui.SimpleTextWatcher
 
 class LibraryActivity:AppCompatActivity(){
@@ -18,6 +20,7 @@ class LibraryActivity:AppCompatActivity(){
  private lateinit var list:LinearLayout
  private lateinit var search:EditText
  private var sortMode="recent"
+ private var unlockedForSession=false
  private val importer by lazy{BookImportManager(this,db)}
  private val fontPicker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
   uris.orEmpty().forEach{uri->runCatching{com.fidiboquote.koodo.reader.data.FontManager.importFont(this,uri)}.onFailure{Toast.makeText(this,it.message?:"Font import failed",Toast.LENGTH_LONG).show()}}
@@ -28,6 +31,12 @@ class LibraryActivity:AppCompatActivity(){
  }
  private val backupImport=registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->
   if(uri!=null)runCatching{db.close();com.fidiboquote.koodo.reader.data.BackupManager.restore(this,uri);db=LibraryDatabase(this)}.onSuccess{renderBooks();Toast.makeText(this,"بازیابی انجام شد",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Restore failed",Toast.LENGTH_LONG).show()}
+ }
+ private val markdownExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")){uri->
+  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"md")}.onSuccess{Toast.makeText(this,"یادداشت‌ها صادر شدند.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
+ }
+ private val csvExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")){uri->
+  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"csv")}.onSuccess{Toast.makeText(this,"فایل CSV ذخیره شد.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
  }
  private val picker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
   uris.orEmpty().forEach{uri->runCatching{importer.import(uri)}.onFailure{Toast.makeText(this,it.message?:"Import failed",Toast.LENGTH_LONG).show()}}
@@ -45,6 +54,8 @@ class LibraryActivity:AppCompatActivity(){
   root.addView(Button(this).apply{text="آمار مطالعه";setOnClickListener{showStats()}})
   root.addView(Button(this).apply{text="تنظیم هوش مصنوعی";setOnClickListener{AiSettingsDialog.show(this@LibraryActivity)}})
   root.addView(Button(this).apply{text="افزودن فونت TTF / OTF";setOnClickListener{fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))}})
+  root.addView(Button(this).apply{text="خروجی یادداشت‌ها و هایلایت‌ها";setOnClickListener{showAnnotationExport()}})
+  root.addView(Button(this).apply{text="تنظیم قفل PIN";setOnClickListener{showPinSettings()}})
   root.addView(Button(this).apply{text="کتابخانهٔ آنلاین (OPDS)";setOnClickListener{showOpdsDialog()}})
   root.addView(Button(this).apply{text="همگام‌سازی ابری (WebDAV)";setOnClickListener{showWebDavDialog()}})
   root.addView(Button(this).apply{text="پشتیبان‌گیری و بازیابی";setOnClickListener{
@@ -149,6 +160,46 @@ class LibraryActivity:AppCompatActivity(){
      }
     }.start()
    }.setNegativeButton("لغو",null).show()
+ }
+
+
+ private fun showAnnotationExport(){
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("خروجی یادداشت‌ها و هایلایت‌ها")
+   .setItems(arrayOf("Markdown","CSV")){_,which->if(which==0)markdownExport.launch("Reader-Notes.md")else csvExport.launch("Reader-Notes.csv")}.setNegativeButton("لغو",null).show()
+ }
+ private fun showPinSettings(){
+  val enabled=PinLockManager.isEnabled(this)
+  val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,0)}
+  val old=EditText(this).apply{hint="PIN فعلی (در صورت فعال بودن)";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
+  val fresh=EditText(this).apply{hint="PIN جدید (حداقل ۴ رقم)";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
+  val confirm=EditText(this).apply{hint="تکرار PIN جدید";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
+  if(enabled)panel.addView(old)
+  panel.addView(fresh);panel.addView(confirm)
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(enabled)"تغییر PIN کتابخانه" else "فعال‌سازی قفل کتابخانه").setView(panel)
+   .setPositiveButton("ذخیره"){_,_->
+    if(enabled&&!PinLockManager.verify(this,old.text.toString())){Toast.makeText(this,"PIN فعلی درست نیست.",Toast.LENGTH_LONG).show()}
+    else if(fresh.text.length<4||fresh.text.toString()!=confirm.text.toString()){Toast.makeText(this,"PIN باید حداقل ۴ رقم باشد و با تکرار آن مطابقت داشته باشد.",Toast.LENGTH_LONG).show()}
+    else{PinLockManager.setPin(this,fresh.text.toString());unlockedForSession=true;Toast.makeText(this,"قفل PIN فعال شد.",Toast.LENGTH_LONG).show()}
+   }.setNeutralButton(if(enabled)"حذف قفل" else "لغو"){_,_->
+    if(enabled&&PinLockManager.verify(this,old.text.toString())){PinLockManager.clear(this);Toast.makeText(this,"قفل غیرفعال شد.",Toast.LENGTH_LONG).show()}
+    else if(enabled)Toast.makeText(this,"PIN فعلی درست نیست.",Toast.LENGTH_LONG).show()
+   }.setNegativeButton("لغو",null).show()
+ }
+ private fun showUnlockDialog(){
+  val input=EditText(this).apply{hint="PIN کتابخانه";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD}
+  val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle("قفل کتابخانه").setMessage("برای دسترسی به کتابخانه PIN را وارد کن.").setView(input).setPositiveButton("باز کردن",null).create()
+  dialog.setCancelable(false);dialog.setCanceledOnTouchOutside(false)
+  dialog.setOnShowListener{dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+   if(PinLockManager.verify(this,input.text.toString())){unlockedForSession=true;dialog.dismiss()}
+   else input.error="PIN نادرست است"
+  }}
+  dialog.show()
+ }
+ override fun onResume(){
+  super.onResume()
+  if(!unlockedForSession){
+   if(PinLockManager.isEnabled(this))showUnlockDialog() else unlockedForSession=true
+  }
  }
 
  private fun showStats(){
