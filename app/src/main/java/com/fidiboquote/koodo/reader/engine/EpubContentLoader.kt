@@ -13,11 +13,11 @@ class EpubContentLoader {
   val opfPath=Regex("""full-path=["']([^"']+)["']""").find(container)?.groupValues?.get(1) ?: error("Missing EPUB package document")
   val opf=zip.getInputStream(zip.getEntry(opfPath) ?: error("Missing OPF file")).bufferedReader().use{it.readText()}
   val base=opfPath.substringBeforeLast('/',"")
-  val manifest=Regex("""<item\\b([^>]+)>""",RegexOption.IGNORE_CASE).findAll(opf).associate { m ->
+  val manifest=Regex("""<item\b([^>]+)>""",RegexOption.IGNORE_CASE).findAll(opf).associate { m ->
    val a=m.groupValues[1];val id=Regex("""id=["']([^"']+)["']""").find(a)?.groupValues?.get(1).orEmpty()
    id to (Regex("""href=["']([^"']+)["']""").find(a)?.groupValues?.get(1).orEmpty() to Regex("""media-type=["']([^"']+)["']""").find(a)?.groupValues?.get(1).orEmpty())
   }
-  val spine=Regex("""<itemref\\b[^>]*idref=["']([^"']+)["'][^>]*/?>""",RegexOption.IGNORE_CASE).findAll(opf).map{it.groupValues[1]}.toList()
+  val spine=Regex("""<itemref\b[^>]*idref=["']([^"']+)["'][^>]*/?>""",RegexOption.IGNORE_CASE).findAll(opf).map{it.groupValues[1]}.toList()
   spine.mapIndexedNotNull { index,id ->
    val (href,mime)=manifest[id] ?: return@mapIndexedNotNull null
    if(!mime.contains("html")&&!href.endsWith(".xhtml",true)&&!href.endsWith(".html",true)) return@mapIndexedNotNull null
