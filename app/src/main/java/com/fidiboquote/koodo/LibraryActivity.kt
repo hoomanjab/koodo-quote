@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.fidiboquote.koodo.reader.data.LibraryDatabase
 import com.fidiboquote.koodo.reader.importer.BookImportManager
+import com.fidiboquote.koodo.reader.net.OpdsClient
+import com.fidiboquote.koodo.reader.net.WebDavSync
 import com.fidiboquote.koodo.reader.ui.SimpleTextWatcher
 
 class LibraryActivity:AppCompatActivity(){
@@ -43,6 +45,8 @@ class LibraryActivity:AppCompatActivity(){
   root.addView(Button(this).apply{text="آمار مطالعه";setOnClickListener{showStats()}})
   root.addView(Button(this).apply{text="تنظیم هوش مصنوعی";setOnClickListener{AiSettingsDialog.show(this@LibraryActivity)}})
   root.addView(Button(this).apply{text="افزودن فونت TTF / OTF";setOnClickListener{fontPicker.launch(arrayOf("font/ttf","font/otf","application/octet-stream"))}})
+  root.addView(Button(this).apply{text="کتابخانهٔ آنلاین (OPDS)";setOnClickListener{showOpdsDialog()}})
+  root.addView(Button(this).apply{text="همگام‌سازی ابری (WebDAV)";setOnClickListener{showWebDavDialog()}})
   root.addView(Button(this).apply{text="پشتیبان‌گیری و بازیابی";setOnClickListener{
    androidx.appcompat.app.AlertDialog.Builder(this@LibraryActivity).setTitle("پشتیبان کتابخانه").setItems(arrayOf("ساخت نسخهٔ پشتیبان","بازیابی از نسخهٔ پشتیبان")){_,which->
     if(which==0)backupExport.launch("Reader-Backup-${System.currentTimeMillis()}.zip") else backupImport.launch(arrayOf("application/zip","application/octet-stream"))
@@ -86,6 +90,67 @@ class LibraryActivity:AppCompatActivity(){
    db.updateBookMetadata(id,titleInput.text.toString().trim(),authorInput.text.toString().trim());renderBooks()
   }.setNegativeButton("لغو",null).show()
  }
+
+ private fun showWebDavDialog(){
+  val prefs=getSharedPreferences("reader_sync",MODE_PRIVATE)
+  val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,0)}
+  val url=EditText(this).apply{hint="نشانی کامل فایل پشتیبان در WebDAV";setText(prefs.getString("url",""));inputType=android.text.InputType.TYPE_TEXT_VARIATION_URI}
+  val user=EditText(this).apply{hint="نام کاربری (اختیاری)";setText(prefs.getString("user",""))}
+  val pass=EditText(this).apply{hint="رمز عبور (برای این نوبت)";inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD}
+  panel.addView(url);panel.addView(user);panel.addView(pass)
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("همگام‌سازی WebDAV").setMessage("نشانی باید مسیر یک فایل ZIP باشد؛ مثلاً پوشهٔ پشتیبان در Nextcloud یا سرور شخصی. رمز عبور ذخیره نمی‌شود.")
+   .setView(panel).setPositiveButton("ارسال پشتیبان"){_,_->runWebDav(true,url.text.toString().trim(),user.text.toString(),pass.text.toString())}
+   .setNeutralButton("دریافت و بازیابی"){_,_->runWebDav(false,url.text.toString().trim(),user.text.toString(),pass.text.toString())}
+   .setNegativeButton("لغو",null).show()
+ }
+ private fun runWebDav(upload:Boolean,url:String,user:String,password:String){
+  if(!url.startsWith("https://")&&!url.startsWith("http://")){Toast.makeText(this,"نشانی معتبر HTTP یا HTTPS وارد کن.",Toast.LENGTH_LONG).show();return}
+  getSharedPreferences("reader_sync",MODE_PRIVATE).edit().putString("url",url).putString("user",user).apply()
+  db.close()
+  Toast.makeText(this,if(upload)"در حال ارسال نسخهٔ پشتیبان…" else "در حال دریافت نسخهٔ پشتیبان…",Toast.LENGTH_SHORT).show()
+  Thread{
+   val result=runCatching{if(upload)WebDavSync.upload(this,url,user,password)else WebDavSync.download(this,url,user,password)}
+   runOnUiThread{
+    db=LibraryDatabase(this)
+    if(result.isSuccess){if(!upload)renderBooks();Toast.makeText(this,if(upload)"پشتیبان روی WebDAV ذخیره شد." else "بازیابی کامل شد.",Toast.LENGTH_LONG).show()}
+    else Toast.makeText(this,result.exceptionOrNull()?.message?: "همگام‌سازی ناموفق بود.",Toast.LENGTH_LONG).show()
+   }
+  }.start()
+ }
+ private fun showOpdsDialog(){
+  val prefs=getSharedPreferences("reader_opds",MODE_PRIVATE)
+  val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,8,24,0)}
+  val url=EditText(this).apply{hint="نشانی فید OPDS";setText(prefs.getString("url",""));inputType=android.text.InputType.TYPE_TEXT_VARIATION_URI}
+  val user=EditText(this).apply{hint="نام کاربری (اختیاری)"}
+  val pass=EditText(this).apply{hint="رمز عبور (اختیاری)";inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD}
+  panel.addView(url);panel.addView(user);panel.addView(pass)
+  androidx.appcompat.app.AlertDialog.Builder(this).setTitle("مرور کتابخانهٔ OPDS").setMessage("نشانی فید کاتالوگ را وارد کن. کتاب‌های قابل دریافت در فهرست نمایش داده می‌شوند.")
+   .setView(panel).setPositiveButton("دریافت فهرست"){_,_->
+    val address=url.text.toString().trim();val username=user.text.toString();val password=pass.text.toString()
+    if(address.isBlank()){Toast.makeText(this,"نشانی فید را وارد کن.",Toast.LENGTH_SHORT).show();return@setPositiveButton}
+    prefs.edit().putString("url",address).apply()
+    Toast.makeText(this,"در حال دریافت فهرست…",Toast.LENGTH_SHORT).show()
+    Thread{
+     val result=runCatching{OpdsClient(this,db).browse(address,username,password)}
+     runOnUiThread{
+      if(result.isFailure){Toast.makeText(this,result.exceptionOrNull()?.message?:"خطا در دریافت فهرست",Toast.LENGTH_LONG).show()}
+      else{
+       val items=result.getOrDefault(emptyList())
+       if(items.isEmpty()){Toast.makeText(this,"کتاب قابل‌دریافتی در این فید پیدا نشد.",Toast.LENGTH_LONG).show()}
+       else androidx.appcompat.app.AlertDialog.Builder(this).setTitle("کتاب‌های موجود (${items.size})")
+        .setItems(items.map{"${it.title} — ${it.author}".take(120)}.toTypedArray()){_,index->
+         Toast.makeText(this,"در حال دریافت کتاب…",Toast.LENGTH_SHORT).show()
+         Thread{
+          val imported=runCatching{OpdsClient(this,db).download(items[index],username,password)}
+          runOnUiThread{if(imported.isSuccess){renderBooks();Toast.makeText(this,"کتاب به کتابخانه اضافه شد.",Toast.LENGTH_LONG).show()}else Toast.makeText(this,imported.exceptionOrNull()?.message?:"دانلود ناموفق بود.",Toast.LENGTH_LONG).show()}
+         }.start()
+        }.setNegativeButton("بستن",null).show()
+      }
+     }
+    }.start()
+   }.setNegativeButton("لغو",null).show()
+ }
+
  private fun showStats(){
   val stats=db.readingStats()
   val minutes=stats.totalSeconds/60
