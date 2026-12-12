@@ -76,6 +76,7 @@ class ReaderActivity:AppCompatActivity() {
   @JavascriptInterface fun onLog(message:String){}
   @JavascriptInterface fun speak(text:String){runOnUiThread{if(ttsReady)tts?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"reader-tts")else onError("موتور گفتار سیستم آماده نیست.")}}
   @JavascriptInterface fun stopSpeaking(){runOnUiThread{tts?.stop()}}
+  @JavascriptInterface fun isSpeaking():Boolean=tts?.isSpeaking?:false
 
   @JavascriptInterface fun performOcr(index:Int,dataUrl:String){
    Thread{
