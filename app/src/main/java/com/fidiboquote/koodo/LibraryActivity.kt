@@ -16,6 +16,12 @@ class LibraryActivity:AppCompatActivity(){
  private lateinit var list:LinearLayout
  private lateinit var search:EditText
  private val importer by lazy{BookImportManager(this,db)}
+ private val backupExport=registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
+  if(uri!=null)runCatching{db.close();com.fidiboquote.koodo.reader.data.BackupManager.export(this,uri);db=LibraryDatabase(this)}.onSuccess{Toast.makeText(this,"نسخهٔ پشتیبان ذخیره شد",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Backup failed",Toast.LENGTH_LONG).show()}
+ }
+ private val backupImport=registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+  if(uri!=null)runCatching{db.close();com.fidiboquote.koodo.reader.data.BackupManager.restore(this,uri);db=LibraryDatabase(this)}.onSuccess{renderBooks();Toast.makeText(this,"بازیابی انجام شد",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Restore failed",Toast.LENGTH_LONG).show()}
+ }
  private val picker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
   uris.orEmpty().forEach{uri->runCatching{importer.import(uri)}.onFailure{Toast.makeText(this,it.message?:"Import failed",Toast.LENGTH_LONG).show()}}
   renderBooks()
@@ -30,6 +36,11 @@ class LibraryActivity:AppCompatActivity(){
   root.addView(actions)
   root.addView(Button(this).apply{text="مجموعه‌ها";setOnClickListener{showCollections()}})
   root.addView(Button(this).apply{text="تنظیم هوش مصنوعی";setOnClickListener{AiSettingsDialog.show(this@LibraryActivity)}})
+  root.addView(Button(this).apply{text="پشتیبان‌گیری و بازیابی";setOnClickListener{
+   androidx.appcompat.app.AlertDialog.Builder(this@LibraryActivity).setTitle("پشتیبان کتابخانه").setItems(arrayOf("ساخت نسخهٔ پشتیبان","بازیابی از نسخهٔ پشتیبان")){_,which->
+    if(which==0)backupExport.launch("Reader-Backup-${System.currentTimeMillis()}.zip") else backupImport.launch(arrayOf("application/zip","application/octet-stream"))
+   }.show()
+  }})
   search=EditText(this).apply{hint="جست‌وجوی عنوان یا نویسنده";addTextChangedListener(SimpleTextWatcher{renderBooks()})}
   root.addView(search)
   val scroll=ScrollView(this);list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};scroll.addView(list)
