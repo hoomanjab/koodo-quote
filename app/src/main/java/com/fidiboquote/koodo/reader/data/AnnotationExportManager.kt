@@ -19,6 +19,12 @@ object AnnotationExportManager{
    }
   }finally{db.close()}
   val output=when(format){
+   "txt"->buildString{rows.forEach{r->appendLine(r[0]);appendLine(r[2]);if(r[3].isNotBlank())appendLine(r[3]);if(r[4].isNotBlank())appendLine(r[4]);appendLine()}}
+   "html"->buildString{
+    append("<!doctype html><html lang=\"fa\"><meta charset=\"utf-8\"><title>Reading notes</title><body>")
+    rows.forEach{r->append("<article><h2>").append(html(r[0])).append("</h2><p>").append(html(r[1])).append(" · ").append(html(r[2])).append("</p>");if(r[3].isNotBlank())append("<blockquote>").append(html(r[3])).append("</blockquote>");if(r[4].isNotBlank())append("<p>").append(html(r[4])).append("</p>");append("</article>")}
+    append("</body></html>")
+   }
    "csv"->buildString{
     appendLine("Book,Author,Type,Selected text,Note,Location,Created")
     rows.forEach{r->appendLine(r.joinToString(","){csv(it)})}
@@ -39,5 +45,6 @@ object AnnotationExportManager{
   }
   context.contentResolver.openOutputStream(destination)?.use{it.write(output.toByteArray(Charsets.UTF_8))}?:error("Cannot write export file")
  }
+ private fun html(value:String)=value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\\\"","&quot;")
  private fun csv(value:String):String="\""+value.replace("\"","\"\"")+"\""
 }

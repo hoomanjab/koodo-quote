@@ -13,7 +13,7 @@ An Android reader project using the Koodo Reader **Kookit** rendering engine. Th
 - Configurable OpenAI-compatible translation, dictionary and reading assistant
 - OPDS catalog browsing and downloads
 - WebDAV backup upload and restore
-- Markdown and CSV export for notes and highlights
+- Markdown, CSV, HTML and plain-text export for notes and highlights
 - Optional PIN lock for the local library
 - Optional scanned-PDF OCR using a vision-capable model
 - Local ZIP backup and restore, including books and imported fonts

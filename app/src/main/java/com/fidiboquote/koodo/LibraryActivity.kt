@@ -35,6 +35,12 @@ class LibraryActivity:AppCompatActivity(){
  private val markdownExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")){uri->
   if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"md")}.onSuccess{Toast.makeText(this,"یادداشت‌ها صادر شدند.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
  }
+ private val htmlExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/html")){uri->
+  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"html")}.onSuccess{Toast.makeText(this,"فایل HTML ذخیره شد.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
+ }
+ private val txtExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")){uri->
+  if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"txt")}.onSuccess{Toast.makeText(this,"فایل متنی ذخیره شد.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
+ }
  private val csvExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")){uri->
   if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"csv")}.onSuccess{Toast.makeText(this,"فایل CSV ذخیره شد.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
  }
@@ -165,7 +171,7 @@ class LibraryActivity:AppCompatActivity(){
 
  private fun showAnnotationExport(){
   androidx.appcompat.app.AlertDialog.Builder(this).setTitle("خروجی یادداشت‌ها و هایلایت‌ها")
-   .setItems(arrayOf("Markdown","CSV")){_,which->if(which==0)markdownExport.launch("Reader-Notes.md")else csvExport.launch("Reader-Notes.csv")}.setNegativeButton("لغو",null).show()
+   .setItems(arrayOf("Markdown","CSV","HTML","متن ساده")){_,which->when(which){0->markdownExport.launch("Reader-Notes.md");1->csvExport.launch("Reader-Notes.csv");2->htmlExport.launch("Reader-Notes.html");3->txtExport.launch("Reader-Notes.txt")}}.setNegativeButton("لغو",null).show()
  }
  private fun showPinSettings(){
   val enabled=PinLockManager.isEnabled(this)
