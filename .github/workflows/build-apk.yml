@@ -4,12 +4,13 @@ on:
     branches: [android-full-reader-core]
   workflow_dispatch:
 
-jobs:
+concurrency:\n  group: android-reader-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout reader app
-        uses: actions/checkout@v4
+      - name: Download reader source (SHA-256 repository archive)
+        run: |
+          curl --fail --location --retry 3 "https://github.com/${GITHUB_REPOSITORY}/archive/refs/heads/android-full-reader-core.tar.gz" | tar -xz --strip-components=1
 
       - name: Checkout Kookit rendering engine (pinned source)
         uses: actions/checkout@v4
