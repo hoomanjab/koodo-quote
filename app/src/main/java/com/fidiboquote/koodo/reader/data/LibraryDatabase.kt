@@ -35,6 +35,7 @@ class LibraryDatabase(context:Context):SQLiteOpenHelper(context,"reader-library.
   val args=if(query.isBlank())emptyArray()else arrayOf("%$query%","%$query%")
   return readableDatabase.rawQuery(sql,args).use{c->buildList{while(c.moveToNext())add(Book(c.getLong(0),c.getString(1),c.getString(2),BookFormat.valueOf(c.getString(3)),c.getString(4),c.getString(5),c.getLong(6),c.getLong(7),c.getFloat(8),c.getString(9)))}}
  }
+ fun updateBookMetadata(bookId:Long,title:String,author:String){writableDatabase.execSQL("UPDATE books SET title=?,author=? WHERE id=?",arrayOf(title,author,bookId))}
  fun saveProgress(bookId:Long,location:String,fraction:Float,now:Long){writableDatabase.execSQL("UPDATE books SET current_location=?,progress=?,last_opened_at=? WHERE id=?",arrayOf(location,fraction.coerceIn(0f,1f),now,bookId))}
  fun addAnnotation(a:BookAnnotation):Long {
   val v=ContentValues().apply{put("book_id",a.bookId);put("type",a.type.name);put("selected_text",a.selectedText);put("note",a.note);put("location",a.location);put("color",a.color);put("created_at",a.createdAt);put("updated_at",a.updatedAt);put("range_data",a.rangeData)}
