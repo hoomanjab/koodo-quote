@@ -297,7 +297,7 @@ class MainActivity : AppCompatActivity() {
             AlertDialog.Builder(this)
                 .setTitle("No books found")
                 .setMessage("No EPUB, PDF, MOBI, AZW3, FB2, or TXT files were found in this folder. If your books are in subfolders, choose the root library folder.")
-                .setPositiveButton("Choose folderٔ دیگر") { _, _ -> folderPicker.launch(null) }
+                .setPositiveButton("Choose another folder") { _, _ -> folderPicker.launch(null) }
                 .setNegativeButton("OK", null)
                 .show()
             return
@@ -480,6 +480,6 @@ class MainActivity : AppCompatActivity() {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        startActivity(Intent.createChooser(intent, "Share نقل‌قول"))
+        startActivity(Intent.createChooser(intent, "Share quote"))
     }
 }
