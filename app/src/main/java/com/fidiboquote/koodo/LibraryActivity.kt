@@ -1,6 +1,8 @@
 package com.fidiboquote.koodo
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -108,9 +110,9 @@ class LibraryActivity:AppCompatActivity(){
   hero.addView(label("هر کتاب، یک جهانِ دیگر.",23f,paper,true).apply{setPadding(0,dp(8),0,dp(5))})
   hero.addView(label("کتاب‌هایت را نگه دار؛ مسیرت را از همان‌جا ادامه بده.",12f,0xFFE2D3C9.toInt()))
   val heroActions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-  val add=TextView(this).apply{text="＋  افزودن کتاب";textSize=14f;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;padding( dp(16),dp(11),dp(16),dp(11));background=rounded(amber,14);setOnClickListener{picker.launch(arrayOf("*/*"))}}
+  val add=TextView(this).apply{text="＋  افزودن کتاب";textSize=14f;setTextColor(ink);typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;setPadding(dp(16),dp(11),dp(16),dp(11));background=rounded(amber,14);setOnClickListener{picker.launch(arrayOf("*/*"))}}
   heroActions.addView(add)
-  heroActions.addView(TextView(this).apply{text="نقل‌قول‌ساز ↗";textSize=13f;setTextColor(paper);gravity=Gravity.CENTER;padding(dp(14),dp(11),dp(14),dp(11));setOnClickListener{startActivity(Intent(this@LibraryActivity,MainActivity::class.java))}})
+  heroActions.addView(TextView(this).apply{text="نقل‌قول‌ساز ↗";textSize=13f;setTextColor(paper);gravity=Gravity.CENTER;setPadding(dp(14),dp(11),dp(14),dp(11));setOnClickListener{startActivity(Intent(this@LibraryActivity,MainActivity::class.java))}})
   hero.addView(heroActions.apply{setPadding(0,dp(14),0,0)})
   content.addView(hero)
 
