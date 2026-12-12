@@ -8,3 +8,5 @@ enum class BookFormat(val extension:String) {
 enum class AnnotationType { HIGHLIGHT,NOTE,BOOKMARK,QUOTE }
 data class BookAnnotation(val id:Long,val bookId:Long,val type:AnnotationType,val selectedText:String,val note:String,val location:String,val color:Int,val createdAt:Long,val updatedAt:Long,val rangeData:String="")
 data class BookCollection(val id:Long,val name:String,val createdAt:Long)
+
+data class ReadingStats(val totalSeconds:Long,val sessions:Int,val completedBooks:Int,val totalBooks:Int)
