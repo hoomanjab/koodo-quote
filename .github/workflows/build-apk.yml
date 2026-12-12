@@ -1,22 +1,51 @@
-
-name: Build Android APK
-
+name: Build full Android reader APK
 on:
   push:
-    branches:
-      - main
+    branches: [android-full-reader-core]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Download source code
+      - name: Checkout reader app
+        uses: actions/checkout@v4
+
+      - name: Checkout Kookit rendering engine (pinned source)
+        uses: actions/checkout@v4
+        with:
+          repository: koodo-reader/kookit
+          ref: c0159d0235e40b263dd8bd8c9e70362518ba09ab
+          path: kookit-src
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build Kookit mobile bundle
         run: |
-          curl --fail --location --retry 3 \
-            "https://github.com/${GITHUB_REPOSITORY}/archive/refs/heads/main.tar.gz" \
-            | tar -xz --strip-components=1
+          corepack prepare yarn@1.22.22 --activate
+          cd kookit-src
+          yarn install --frozen-lockfile
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("rollup.config.js")
+          s = p.read_text()
+          marker = "const getMobileOutputPath = (filename) => {"
+          start = s.index(marker)
+          end = s.index("};", start)
+          block = s[start:end]
+          block = re.sub(r'const basePath = .*?;', 'const basePath = "../app/src/main";', block)
+          p.write_text(s[:start] + block + s[end:])
+          PY
+          yarn build
+          mkdir -p ../app/src/main/assets/reader
+          mv ../app/src/main/assets/lib/kookit.min.txt ../app/src/main/assets/reader/kookit.min.js
+          cp LICENSE ../app/src/main/assets/reader/KOOKIT-LICENSE.txt
+          cd ..
+          rm -rf kookit-src
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -35,5 +64,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: KoodoQuote-APK
+          name: Koodo-Android-Reader
           path: app/build/outputs/apk/debug/app-debug.apk
