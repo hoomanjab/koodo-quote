@@ -15,6 +15,7 @@ class LibraryActivity:AppCompatActivity(){
  private lateinit var db:LibraryDatabase
  private lateinit var list:LinearLayout
  private lateinit var search:EditText
+ private var sortMode="recent"
  private val importer by lazy{BookImportManager(this,db)}
  private val fontPicker=registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
   uris.orEmpty().forEach{uri->runCatching{com.fidiboquote.koodo.reader.data.FontManager.importFont(this,uri)}.onFailure{Toast.makeText(this,it.message?:"Font import failed",Toast.LENGTH_LONG).show()}}
@@ -49,13 +50,20 @@ class LibraryActivity:AppCompatActivity(){
   }})
   search=EditText(this).apply{hint="جست‌وجوی عنوان یا نویسنده";addTextChangedListener(SimpleTextWatcher{renderBooks()})}
   root.addView(search)
+  val sort=Spinner(this)
+  sort.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,listOf("آخرین مطالعه","عنوان","نویسنده","تاریخ افزودن","میزان پیشرفت"))
+  sort.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
+   override fun onNothingSelected(parent:android.widget.AdapterView<*>?){}
+   override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long){sortMode=listOf("recent","title","author","added","progress")[position];renderBooks()}
+  }
+  root.addView(sort)
   val scroll=ScrollView(this);list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};scroll.addView(list)
   root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f));setContentView(root);renderBooks()
  }
  private fun renderBooks(){
   if(!::list.isInitialized)return
   list.removeAllViews()
-  db.books(if(::search.isInitialized)search.text.toString()else"").forEach{book->
+  db.books(if(::search.isInitialized)search.text.toString()else"",sortMode).forEach{book->
    val row=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,16,12,16);setBackgroundResource(android.R.drawable.list_selector_background)}
    row.addView(TextView(this).apply{text=book.title;textSize=18f})
    row.addView(TextView(this).apply{text=listOf(book.author,book.format.name,"${(book.progress*100).toInt()}%").filter{it.isNotBlank()}.joinToString(" · ");textSize=12f})
