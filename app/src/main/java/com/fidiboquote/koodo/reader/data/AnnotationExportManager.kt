@@ -45,6 +45,6 @@ object AnnotationExportManager{
   }
   context.contentResolver.openOutputStream(destination)?.use{it.write(output.toByteArray(Charsets.UTF_8))}?:error("Cannot write export file")
  }
- private fun html(value:String)=value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\\\"","&quot;")
+ private fun html(value:String)=value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;")
  private fun csv(value:String):String="\""+value.replace("\"","\"\"")+"\""
 }

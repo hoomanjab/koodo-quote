@@ -27,10 +27,10 @@ class LibraryActivity:AppCompatActivity(){
   Toast.makeText(this,"فونت‌ها به کتاب‌خوان اضافه شدند",Toast.LENGTH_SHORT).show()
  }
  private val backupExport=registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
-  if(uri!=null)runCatching{db.close();com.fidiboquote.koodo.reader.data.BackupManager.export(this,uri);db=LibraryDatabase(this)}.onSuccess{Toast.makeText(this,"نسخهٔ پشتیبان ذخیره شد",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Backup failed",Toast.LENGTH_LONG).show()}
+  if(uri!=null){db.close();val result=runCatching{com.fidiboquote.koodo.reader.data.BackupManager.export(this,uri)};db=LibraryDatabase(this);result.onSuccess{Toast.makeText(this,"نسخهٔ پشتیبان ذخیره شد",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Backup failed",Toast.LENGTH_LONG).show()}}
  }
  private val backupImport=registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->
-  if(uri!=null)runCatching{db.close();com.fidiboquote.koodo.reader.data.BackupManager.restore(this,uri);db=LibraryDatabase(this)}.onSuccess{renderBooks();Toast.makeText(this,"بازیابی انجام شد",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Restore failed",Toast.LENGTH_LONG).show()}
+  if(uri!=null){db.close();val result=runCatching{com.fidiboquote.koodo.reader.data.BackupManager.restore(this,uri)};db=LibraryDatabase(this);result.onSuccess{renderBooks();Toast.makeText(this,"بازیابی انجام شد",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Restore failed",Toast.LENGTH_LONG).show()}}
  }
  private val markdownExport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")){uri->
   if(uri!=null)runCatching{AnnotationExportManager.export(this,uri,"md")}.onSuccess{Toast.makeText(this,"یادداشت‌ها صادر شدند.",Toast.LENGTH_LONG).show()}.onFailure{Toast.makeText(this,it.message?:"Export failed",Toast.LENGTH_LONG).show()}
